@@ -4,6 +4,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 
 import { SearchScreen } from '../features/driver/screens/SearchScreen';
 import { ActivityScreen } from '../features/driver/screens/ActivityScreen';
+import { ProfileScreen } from '../features/driver/screens/ProfileScreen';
 import { useTheme } from '../theme';
 import type { DriverTabParamList } from './types';
 
@@ -42,6 +43,16 @@ export function DriverTabs() {
           title: 'Actividad',
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="time-outline" color={color} size={size} />
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="Profile"
+        component={ProfileScreen}
+        options={{
+          title: 'Perfil',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="person-outline" color={color} size={size} />
           ),
         }}
       />

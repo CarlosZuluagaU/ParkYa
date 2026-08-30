@@ -7,6 +7,9 @@ export type RootStackParamList = {
   Reserve: { spaceId: string };
   ActiveSession: { reservationId: string };
   Receipt: { reservationId: string };
+  Favorites: undefined;
+  Vehicles: undefined;
+  EditVehicle: { vehicleId?: string }; // undefined = crear nuevo
   BusinessLogin: undefined;
   BusinessTabs: NavigatorScreenParams<BusinessTabParamList> | undefined;
   EditSpace: { spaceId?: string }; // undefined = crear nuevo
@@ -15,6 +18,7 @@ export type RootStackParamList = {
 export type DriverTabParamList = {
   Search: undefined;
   Activity: undefined; // sesion activa si existe, si no historial -> Receipt
+  Profile: undefined;
 };
 
 export type BusinessTabParamList = {

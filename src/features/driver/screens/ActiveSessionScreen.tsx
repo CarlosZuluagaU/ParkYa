@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -29,6 +29,7 @@ export function ActiveSessionScreen() {
 
   const reservation = useReservationsStore((s) => s.getById(reservationId));
   const checkOut = useReservationsStore((s) => s.checkOut);
+  const cancel = useReservationsStore((s) => s.cancel);
   const space = useSpacesStore((s) =>
     reservation ? s.getSpaceById(reservation.spaceId) : undefined,
   );
@@ -45,6 +46,21 @@ export function ActiveSessionScreen() {
     } finally {
       setBusy(false);
     }
+  };
+
+  const confirmCancel = () => {
+    Alert.alert('Cancelar reserva', 'Se anulara esta reserva sin cobro.', [
+      { text: 'Volver', style: 'cancel' },
+      {
+        text: 'Cancelar reserva',
+        style: 'destructive',
+        onPress: async () => {
+          await cancel(reservationId);
+          toast.show('Reserva cancelada', 'info');
+          navigation.navigate('DriverTabs');
+        },
+      },
+    ]);
   };
 
   return (
@@ -72,6 +88,14 @@ export function ActiveSessionScreen() {
           variant="ghost"
           onPress={() => navigation.navigate('Receipt', { reservationId })}
         />
+        <Text
+          variant="caption"
+          center
+          onPress={confirmCancel}
+          style={{ color: theme.colors.danger, paddingVertical: theme.spacing.sm }}
+        >
+          Cancelar reserva
+        </Text>
       </View>
     </ScreenContainer>
   );

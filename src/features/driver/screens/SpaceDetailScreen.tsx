@@ -15,7 +15,7 @@ import {
   StatusDot,
   Text,
 } from '../../../components';
-import { useSpacesStore } from '../../../store';
+import { useFavoritesStore, useSpacesStore } from '../../../store';
 import { useTheme } from '../../../theme';
 import { screenPaddingX } from '../../../theme/spacing';
 import { AMENITY_LABELS, SPACE_TYPE_LABELS, type SpaceAmenities } from '../../../types';
@@ -54,6 +54,9 @@ export function SpaceDetailScreen() {
   const { spaceId } = useRoute<Rt>().params;
   const theme = useTheme();
   const space = useSpacesStore((s) => s.getSpaceById(spaceId));
+  const favIds = useFavoritesStore((s) => s.spaceIds);
+  const toggleFavorite = useFavoritesStore((s) => s.toggle);
+  const isFavorite = favIds.includes(spaceId);
 
   if (!space) {
     return (
@@ -104,6 +107,20 @@ export function SpaceDetailScreen() {
                 onPress={() => navigation.goBack()}
               >
                 <Ionicons name="chevron-back" size={22} color={theme.colors.text} />
+              </IconButton>
+            </View>
+            <View style={[styles.favBtn, { top: theme.spacing.sm }]}>
+              <IconButton
+                accessibilityLabel={
+                  isFavorite ? 'Quitar de favoritos' : 'Guardar en favoritos'
+                }
+                onPress={() => toggleFavorite(spaceId)}
+              >
+                <Ionicons
+                  name={isFavorite ? 'heart' : 'heart-outline'}
+                  size={20}
+                  color={isFavorite ? theme.colors.danger : theme.colors.text}
+                />
               </IconButton>
             </View>
           </View>
@@ -240,6 +257,7 @@ const styles = StyleSheet.create({
   hero: { width: '100%', height: 240 },
   heroFallback: { alignItems: 'center', justifyContent: 'center' },
   backBtn: { position: 'absolute', left: screenPaddingX },
+  favBtn: { position: 'absolute', right: screenPaddingX },
   body: { paddingHorizontal: screenPaddingX, paddingTop: 16, gap: 12 },
   titleRow: {
     flexDirection: 'row',

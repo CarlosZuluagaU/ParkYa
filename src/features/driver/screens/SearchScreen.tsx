@@ -19,7 +19,7 @@ import {
   Text,
 } from '../../../components';
 import { useLocation } from '../../../hooks/useLocation';
-import { useSearchStore, useSpacesStore } from '../../../store';
+import { useFavoritesStore, useSearchStore, useSpacesStore } from '../../../store';
 import { useTheme } from '../../../theme';
 import { SPACE_TYPE_LABELS, type Space, type SpaceType } from '../../../types';
 import { formatDistance, haversineDistanceKm } from '../../../utils/geo';
@@ -47,6 +47,8 @@ export function SearchScreen() {
   const setRegion = useSearchStore((s) => s.setRegion);
   const setFilters = useSearchStore((s) => s.setFilters);
   const toggleType = useSearchStore((s) => s.toggleType);
+  const favIds = useFavoritesStore((s) => s.spaceIds);
+  const toggleFavorite = useFavoritesStore((s) => s.toggle);
 
   const { coords, permission, request } = useLocation(true);
 
@@ -139,6 +141,16 @@ export function SearchScreen() {
               </View>
             </View>
             <View style={{ alignItems: 'flex-end', justifyContent: 'space-between' }}>
+              <Ionicons
+                name={favIds.includes(item.space.id) ? 'heart' : 'heart-outline'}
+                size={20}
+                color={
+                  favIds.includes(item.space.id)
+                    ? theme.colors.danger
+                    : theme.colors.textTertiary
+                }
+                onPress={() => toggleFavorite(item.space.id)}
+              />
               <PriceTag value={item.space.pricePerHour} unit="/h" size="sm" />
               {item.distanceKm != null ? (
                 <Text
@@ -153,7 +165,7 @@ export function SearchScreen() {
         </Card>
       );
     },
-    [navigation, selectedId, theme],
+    [navigation, selectedId, theme, favIds, toggleFavorite],
   );
 
   return (
