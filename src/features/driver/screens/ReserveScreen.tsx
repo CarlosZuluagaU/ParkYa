@@ -1,0 +1,276 @@
+import React, { useMemo, useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import type { RouteProp } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+
+import {
+  Button,
+  Card,
+  Divider,
+  EmptyState,
+  GlassPanel,
+  ScreenContainer,
+  SegmentedControl,
+  Text,
+  useToast,
+  type SegmentOption,
+} from '../../../components';
+import {
+  useReservationsStore,
+  useSpacesStore,
+  useVehiclesStore,
+} from '../../../store';
+import { useTheme } from '../../../theme';
+import { screenPaddingX } from '../../../theme/spacing';
+import {
+  VEHICLE_TYPE_ICONS,
+  VEHICLE_TYPE_LABELS,
+  type PaymentMethod,
+} from '../../../types';
+import { formatCOP } from '../../../utils/currency';
+import { MOCK_DRIVER } from '../../../services/mock/users.mock';
+import type { RootStackParamList } from '../../../navigation/types';
+
+type Nav = NativeStackNavigationProp<RootStackParamList, 'Reserve'>;
+type Rt = RouteProp<RootStackParamList, 'Reserve'>;
+type MciName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
+
+/** Espeja `FEE_RATE` de `reservationsService` para el resumen previo. */
+const FEE_RATE = 0.09;
+
+type DurationValue = '1' | '2' | '3' | '5';
+const DURATIONS: SegmentOption<DurationValue>[] = [
+  { value: '1', label: '1 h' },
+  { value: '2', label: '2 h' },
+  { value: '3', label: '3 h' },
+  { value: '5', label: '5 h' },
+];
+
+const PAY_LABELS: Record<PaymentMethod, string> = {
+  card: 'Tarjeta',
+  cash: 'Efectivo',
+  wallet: 'Billetera',
+};
+const PAYMENTS: SegmentOption<PaymentMethod>[] = (
+  Object.keys(PAY_LABELS) as PaymentMethod[]
+).map((k) => ({ value: k, label: PAY_LABELS[k] }));
+
+function Row({
+  label,
+  value,
+  strong,
+}: {
+  label: string;
+  value: string;
+  strong?: boolean;
+}) {
+  const theme = useTheme();
+  return (
+    <View style={styles.row}>
+      <Text
+        variant={strong ? 'bodyStrong' : 'body'}
+        style={{ color: theme.colors.textSecondary }}
+      >
+        {label}
+      </Text>
+      <Text variant={strong ? 'price' : 'bodyStrong'}>{value}</Text>
+    </View>
+  );
+}
+
+export function ReserveScreen() {
+  const navigation = useNavigation<Nav>();
+  const { spaceId } = useRoute<Rt>().params;
+  const theme = useTheme();
+  const toast = useToast();
+
+  const space = useSpacesStore((s) => s.getSpaceById(spaceId));
+  const vehicles = useVehiclesStore((s) => s.vehicles);
+  const getDefault = useVehiclesStore((s) => s.getDefault);
+  const createReservation = useReservationsStore((s) => s.createReservation);
+  const checkIn = useReservationsStore((s) => s.checkIn);
+
+  const myVehicles = useMemo(
+    () => vehicles.filter((v) => v.ownerId === MOCK_DRIVER.id),
+    [vehicles],
+  );
+
+  const [vehicleId, setVehicleId] = useState(
+    () => getDefault(MOCK_DRIVER.id)?.id ?? myVehicles[0]?.id ?? '',
+  );
+  const [duration, setDuration] = useState<DurationValue>('3');
+  const [payment, setPayment] = useState<PaymentMethod>('card');
+  const [busy, setBusy] = useState(false);
+
+  const hours = Number(duration);
+  const subtotal = space ? Math.round(space.pricePerHour * hours) : 0;
+  const fees = Math.round(subtotal * FEE_RATE);
+  const total = subtotal + fees;
+
+  const confirm = async () => {
+    if (!space || !vehicleId || busy) return;
+    setBusy(true);
+    try {
+      const start = new Date();
+      const end = new Date(start.getTime() + hours * 3_600_000);
+      const reservation = await createReservation({
+        spaceId,
+        driverId: MOCK_DRIVER.id,
+        vehicleId,
+        startTime: start.toISOString(),
+        endTime: end.toISOString(),
+        pricePerHour: space.pricePerHour,
+        paymentMethod: payment,
+      });
+      await checkIn(reservation.id);
+      toast.show('Reserva confirmada', 'success');
+      navigation.navigate('ActiveSession', { reservationId: reservation.id });
+    } catch {
+      toast.show('No se pudo crear la reserva', 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!space) {
+    return (
+      <ScreenContainer>
+        <EmptyState
+          title="Espacio no encontrado"
+          message="No esta en el store. Vuelve y elige otro."
+          ctaLabel="Volver"
+          onCtaPress={() => navigation.goBack()}
+        />
+      </ScreenContainer>
+    );
+  }
+
+  return (
+    <ScreenContainer padded={false} glow="subtle">
+      <View style={{ flex: 1 }}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+        >
+          <Text variant="display">Reservar</Text>
+          <Text
+            variant="body"
+            style={{ color: theme.colors.textSecondary, marginTop: theme.spacing.xs }}
+          >
+            {space.name}
+          </Text>
+
+          <Text variant="overline" style={[styles.label, { color: theme.colors.textTertiary }]}>
+            Vehiculo
+          </Text>
+          {myVehicles.map((v) => {
+            const selected = v.id === vehicleId;
+            return (
+              <Card
+                key={v.id}
+                onPress={() => setVehicleId(v.id)}
+                elevation="sm"
+                style={{
+                  marginBottom: theme.spacing.sm,
+                  borderWidth: selected ? 1.5 : StyleSheet.hairlineWidth,
+                  borderColor: selected ? theme.colors.primary : theme.colors.border,
+                }}
+              >
+                <View style={styles.vehicleRow}>
+                  <MaterialCommunityIcons
+                    name={VEHICLE_TYPE_ICONS[v.type] as MciName}
+                    size={24}
+                    color={selected ? theme.colors.primary : theme.colors.textSecondary}
+                  />
+                  <View style={{ flex: 1 }}>
+                    <Text variant="bodyStrong">{v.plate}</Text>
+                    <Text variant="caption" style={{ color: theme.colors.textSecondary }}>
+                      {VEHICLE_TYPE_LABELS[v.type]}
+                      {v.brand ? ` - ${v.brand} ${v.model ?? ''}`.trimEnd() : ''}
+                    </Text>
+                  </View>
+                  <Ionicons
+                    name={selected ? 'radio-button-on' : 'radio-button-off'}
+                    size={20}
+                    color={selected ? theme.colors.primary : theme.colors.textTertiary}
+                  />
+                </View>
+              </Card>
+            );
+          })}
+
+          <Text variant="overline" style={[styles.label, { color: theme.colors.textTertiary }]}>
+            Duracion
+          </Text>
+          <SegmentedControl
+            options={DURATIONS}
+            value={duration}
+            onChange={setDuration}
+          />
+
+          <Text variant="overline" style={[styles.label, { color: theme.colors.textTertiary }]}>
+            Metodo de pago
+          </Text>
+          <SegmentedControl options={PAYMENTS} value={payment} onChange={setPayment} />
+
+          <GlassPanel style={{ marginTop: theme.spacing.xl }}>
+            <Row
+              label={`${formatCOP(space.pricePerHour)} x ${hours} h`}
+              value={formatCOP(subtotal)}
+            />
+            <Row label="Servicio ParkYa (9%)" value={formatCOP(fees)} />
+            <Divider style={{ marginVertical: theme.spacing.sm }} />
+            <Row label="Total" value={formatCOP(total)} strong />
+          </GlassPanel>
+        </ScrollView>
+
+        <View
+          style={[
+            styles.footer,
+            {
+              borderTopColor: theme.colors.border,
+              backgroundColor: theme.colors.background,
+            },
+          ]}
+        >
+          <View>
+            <Text variant="caption" style={{ color: theme.colors.textTertiary }}>
+              Total
+            </Text>
+            <Text variant="price">{formatCOP(total)}</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Button
+              label={busy ? 'Confirmando...' : 'Confirmar y entrar'}
+              loading={busy}
+              disabled={!vehicleId}
+              onPress={confirm}
+            />
+          </View>
+        </View>
+      </View>
+    </ScreenContainer>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: {
+    paddingHorizontal: screenPaddingX,
+    paddingTop: 16,
+    paddingBottom: 24,
+  },
+  label: { marginTop: 24, marginBottom: 8 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 },
+  vehicleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  footer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    paddingHorizontal: screenPaddingX,
+    paddingTop: 12,
+    paddingBottom: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+});
