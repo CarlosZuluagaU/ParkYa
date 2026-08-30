@@ -30,13 +30,14 @@ parkya/
     theme/                        # tokens "Jungle Vibe": colors/typography/radii/spacing/shadows
     components/                   # design system reutilizable (~22)
     features/
-      _shared/PlaceholderScreen.tsx
-      driver/screens/             # Welcome, Search, SpaceDetail, Reserve, ActiveSession, Receipt (+ Activity host de tab)
+      _shared/PlaceholderScreen.tsx  # scaffolding; ya sin uso, las 12 pantallas tienen UI
+      driver/screens/             # Welcome, Search, SpaceDetail, Reserve, ActiveSession, Receipt (+ Activity host de tab); extensiones: Profile, Vehicles, EditVehicle, Favorites
       driver/components/
+      driver/useCurrentDriver.ts
       business/screens/           # Login, Dashboard, MySpaces, EditSpace, Reservations, Earnings
       business/components/
       business/useCurrentOwner.ts
-    store/                        # Zustand: auth, theme, spaces, reservations, vehicles, location, search
+    store/                        # Zustand: auth, theme, spaces, reservations, vehicles, favorites, location, search
     services/                     # capa mock con forma de "API" real (+ services/mock/*)
     types/                        # space, reservation, vehicle, user
     hooks/                        # useLoadFonts, useLocation, useLiveDuration
@@ -57,16 +58,19 @@ detalle campo a campo; incluyen tambien mapas de etiquetas en espanol.
 Un unico **Native Stack raiz** (`headerShown: false`) con ambos flujos. Las
 pantallas de detalle viven en el stack raiz para empujarse sobre las tab bars.
 
-- **Conductor**: `Welcome` -> `DriverTabs` (*Buscar*, *Actividad*) ->
+- **Conductor**: `Welcome` -> `DriverTabs` (*Buscar*, *Actividad*, *Perfil*) ->
   `SpaceDetail` -> `Reserve` -> `ActiveSession` -> `Receipt`. La tab
   *Actividad* (`ActivityScreen`) es solo un host: enruta a `ActiveSession` si
-  hay sesion en curso, o lista el historial hacia `Receipt`.
+  hay sesion en curso, o lista el historial hacia `Receipt`. Desde *Perfil*
+  cuelgan en el stack raiz `Favorites`, `Vehicles` y `EditVehicle` (crear si
+  no llega `vehicleId`, editar si llega).
 - **Negocios**: `Welcome` -> `BusinessLogin` -> `BusinessTabs` (*Panel*,
   *Mis espacios*, *Reservas*, *Ingresos*) -> `EditSpace` (crear si no llega
   `spaceId`, editar si llega).
 
 `RootStackParamList` / `DriverTabParamList` / `BusinessTabParamList` en
-`src/navigation/types.ts`.
+`src/navigation/types.ts`. `useCurrentDriver` / `useCurrentOwner` resuelven el
+usuario activo (con fallback al mock si aun no hay login).
 
 ## 4. Estado global (Zustand) vs. local
 
@@ -80,6 +84,7 @@ AsyncStorage donde aplica:
 | `useSpacesStore` | `Space[]` compartido; `addSpace`/`updateSpace`/`toggleStatus`; `getSpaceById`/`getSpacesByOwner`/`searchSpaces` | si |
 | `useReservationsStore` | `Reservation[]`; `createReservation`/`checkIn`/`checkOut`/`cancel`; `getActiveForDriver`/`getHistoryForDriver`/`getForOwnerSpaces` | si |
 | `useVehiclesStore` | `Vehicle[]`; CRUD + `getDefault(ownerId)` | si |
+| `useFavoritesStore` | `spaceIds: string[]` del Conductor; `toggle`/`isFavorite`; sembrado desde `MOCK_DRIVER.favoriteSpaceIds` | si |
 | `useLocationStore` | coords + permiso (lo alimenta `useLocation`) | no |
 | `useSearchStore` | filtros + region de mapa + query en vivo | no |
 
@@ -105,6 +110,7 @@ tintada), `IconButton`, `Card` (radio 20, elevacion tintada), `Chip`,
 ## Verificacion
 
 1. Las 12 pantallas del brief mapean 1:1 a `features/*/screens/*` y a rutas de
-   `RootStackParamList` / tab param lists.
+   `RootStackParamList` / tab param lists. Extensiones fuera del brief: tab
+   *Perfil* + `Vehicles` / `EditVehicle` / `Favorites` (ajustes del Conductor).
 2. Cada tipo cubre lo que las pantallas muestran/editan.
 3. `npx expo start` y recorrer los dos flujos completos sin back-stacks rotos.
