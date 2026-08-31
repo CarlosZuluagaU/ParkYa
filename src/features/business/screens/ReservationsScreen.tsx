@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
+import { useShallow } from 'zustand/react/shallow';
 
 import {
   Card,
@@ -25,7 +26,9 @@ export function ReservationsScreen() {
   const owner = useCurrentOwner();
   const [tab, setTab] = useState<Tab>('upcoming');
 
-  const all = useReservationsStore((s) => s.getForOwnerSpaces(owner.spaceIds));
+  const all = useReservationsStore(
+    useShallow((s) => s.getForOwnerSpaces(owner.spaceIds)),
+  );
   const getSpaceById = useSpacesStore((s) => s.getSpaceById);
 
   const rows = useMemo(

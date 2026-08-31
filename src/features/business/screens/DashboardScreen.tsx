@@ -1,5 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
+import { useShallow } from 'zustand/react/shallow';
 
 import { KpiStatCard, ScreenContainer, Text } from '../../../components';
 import { useReservationsStore, useSpacesStore } from '../../../store';
@@ -11,8 +12,10 @@ export function DashboardScreen() {
   const theme = useTheme();
   const owner = useCurrentOwner();
 
-  const spaces = useSpacesStore((s) => s.getSpacesByOwner(owner.id));
-  const reservations = useReservationsStore((s) => s.getForOwnerSpaces(owner.spaceIds));
+  const spaces = useSpacesStore(useShallow((s) => s.getSpacesByOwner(owner.id)));
+  const reservations = useReservationsStore(
+    useShallow((s) => s.getForOwnerSpaces(owner.spaceIds)),
+  );
 
   const available = spaces.filter((s) => s.status === 'available').length;
   const openReservations = reservations.filter((r) =>

@@ -2,6 +2,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useShallow } from 'zustand/react/shallow';
 
 import {
   Button,
@@ -32,7 +33,9 @@ export function ActivityScreen() {
   const theme = useTheme();
 
   const active = useReservationsStore((s) => s.getActiveForDriver(MOCK_DRIVER.id));
-  const history = useReservationsStore((s) => s.getHistoryForDriver(MOCK_DRIVER.id));
+  const history = useReservationsStore(
+    useShallow((s) => s.getHistoryForDriver(MOCK_DRIVER.id)),
+  );
   const getSpaceById = useSpacesStore((s) => s.getSpaceById);
 
   return (

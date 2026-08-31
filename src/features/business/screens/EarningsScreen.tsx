@@ -1,5 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
+import { useShallow } from 'zustand/react/shallow';
 
 import {
   Card,
@@ -17,7 +18,9 @@ export function EarningsScreen() {
   const theme = useTheme();
   const owner = useCurrentOwner();
 
-  const reservations = useReservationsStore((s) => s.getForOwnerSpaces(owner.spaceIds));
+  const reservations = useReservationsStore(
+    useShallow((s) => s.getForOwnerSpaces(owner.spaceIds)),
+  );
   const getSpaceById = useSpacesStore((s) => s.getSpaceById);
 
   const completed = reservations.filter((r) => r.status === 'completed');

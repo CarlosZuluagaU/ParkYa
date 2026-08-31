@@ -2,6 +2,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useShallow } from 'zustand/react/shallow';
 
 import {
   Button,
@@ -26,7 +27,7 @@ export function MySpacesScreen() {
   const navigation = useNavigation<Nav>();
   const theme = useTheme();
   const owner = useCurrentOwner();
-  const spaces = useSpacesStore((s) => s.getSpacesByOwner(owner.id));
+  const spaces = useSpacesStore(useShallow((s) => s.getSpacesByOwner(owner.id)));
   const toggleStatus = useSpacesStore((s) => s.toggleStatus);
 
   return (
