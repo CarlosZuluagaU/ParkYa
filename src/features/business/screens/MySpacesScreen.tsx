@@ -13,6 +13,7 @@ import {
   PriceTag,
   ScreenContainer,
   StatusDot,
+  Switch,
   Text,
 } from '../../../components';
 import { useSpacesStore } from '../../../store';
@@ -40,12 +41,10 @@ export function MySpacesScreen() {
         }}
       >
         <Text variant="display">Mis espacios</Text>
-      </View>
-
-      <View style={{ marginTop: theme.spacing.md }}>
         <Button
-          label="+ Nuevo espacio"
+          label="+ Agregar"
           variant="secondary"
+          fullWidth={false}
           onPress={() => navigation.navigate('EditSpace', {})}
         />
       </View>
@@ -73,13 +72,11 @@ export function MySpacesScreen() {
               />
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: theme.spacing.md }}>
                 <StatusDot status={sp.status} />
-                <Text
-                  variant="caption"
-                  onPress={() => toggleStatus(sp.id)}
-                  style={{ color: theme.colors.primary }}
-                >
-                  {sp.status === 'disabled' ? 'Habilitar' : 'Inhabilitar'}
-                </Text>
+                <Switch
+                  value={sp.status !== 'disabled'}
+                  onValueChange={() => toggleStatus(sp.id)}
+                  accessibilityLabel={sp.status === 'disabled' ? 'Habilitar espacio' : 'Inhabilitar espacio'}
+                />
               </View>
             </View>
           ))}

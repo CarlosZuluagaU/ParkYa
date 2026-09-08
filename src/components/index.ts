@@ -28,3 +28,8 @@ export { GlassPanel, type GlassPanelProps } from './GlassPanel';
 export { ScreenContainer, type ScreenContainerProps } from './ScreenContainer';
 export { SpaceMarker, type SpaceMarkerProps } from './SpaceMarker';
 export { ToastProvider, useToast, type ToastTone } from './Toast';
+export { Switch, type SwitchProps } from './Switch';
+export { Gauge, type GaugeProps } from './Gauge';
+export { BarChart, type BarChartProps, type BarChartDatum } from './BarChart';
+export { StarRating, type StarRatingProps } from './StarRating';
+export { AccessCode, type AccessCodeProps } from './AccessCode';

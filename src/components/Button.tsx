@@ -39,17 +39,26 @@ export function Button({
   const theme = useTheme();
   const isDisabled = disabled || loading;
 
+  // `ghost` y `danger` son outline (fondo transparente, borde 1.5) — como
+  // `.btn-outline` / `.btn-outline.red` del mockup: se usan para acciones
+  // secundarias y para "Rechazar", nunca como CTA principal.
   const bg: Record<ButtonVariant, string> = {
     primary: theme.colors.primary,
     secondary: theme.colors.surfaceAlt,
     ghost: 'transparent',
-    danger: theme.colors.danger,
+    danger: 'transparent',
   };
   const fg: Record<ButtonVariant, string> = {
     primary: theme.colors.onPrimary,
     secondary: theme.colors.text,
-    ghost: theme.colors.primary,
-    danger: theme.colors.onPrimary,
+    ghost: theme.colors.text,
+    danger: theme.colors.danger,
+  };
+  const borderTint: Record<ButtonVariant, string> = {
+    primary: theme.colors.primary,
+    secondary: theme.colors.surfaceAlt,
+    ghost: theme.colors.border,
+    danger: theme.colors.danger,
   };
 
   return (
@@ -64,8 +73,8 @@ export function Button({
           borderRadius: theme.radii.pill,
           paddingVertical: size === 'lg' ? theme.spacing.lg : theme.spacing.md,
           paddingHorizontal: theme.spacing.xl,
-          borderWidth: variant === 'ghost' ? 1.5 : 0,
-          borderColor: theme.colors.primary,
+          borderWidth: variant === 'ghost' || variant === 'danger' ? 1.5 : 0,
+          borderColor: borderTint[variant],
           opacity: isDisabled ? 0.5 : pressed ? 0.85 : 1,
         },
         variant === 'primary' && theme.shadow('sm'),

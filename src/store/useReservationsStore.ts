@@ -16,6 +16,12 @@ interface ReservationsStore {
   checkIn: (id: string) => Promise<void>;
   checkOut: (id: string) => Promise<void>;
   cancel: (id: string) => Promise<void>;
+  /** Alarga la sesion activa `hours` horas mas (ajusta `endTime`). */
+  extend: (id: string, hours: number) => void;
+  /** Owner: pasa una reserva pendiente a confirmada. */
+  confirm: (id: string) => void;
+  /** Owner: rechaza una reserva pendiente (equivale a cancelarla). */
+  reject: (id: string) => Promise<void>;
   // selectores
   getById: (id: string) => Reservation | undefined;
   getActiveForDriver: (driverId: string) => Reservation | undefined;
@@ -69,6 +75,34 @@ export const useReservationsStore = create<ReservationsStore>()(
       },
 
       cancel: async (id) => {
+        await reservationsService.cancel(id);
+        set({
+          reservations: get().reservations.map((r) =>
+            r.id === id ? { ...r, status: 'cancelled' } : r,
+          ),
+        });
+      },
+
+      extend: (id, hours) => {
+        set({
+          reservations: get().reservations.map((r) => {
+            if (r.id !== id) return r;
+            const base = r.endTime ? new Date(r.endTime) : new Date();
+            const endTime = new Date(base.getTime() + hours * 3_600_000).toISOString();
+            return { ...r, endTime };
+          }),
+        });
+      },
+
+      confirm: (id) => {
+        set({
+          reservations: get().reservations.map((r) =>
+            r.id === id ? { ...r, status: 'confirmed' } : r,
+          ),
+        });
+      },
+
+      reject: async (id) => {
         await reservationsService.cancel(id);
         set({
           reservations: get().reservations.map((r) =>

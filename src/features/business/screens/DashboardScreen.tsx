@@ -2,7 +2,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 
-import { KpiStatCard, ScreenContainer, Text } from '../../../components';
+import { Avatar, Card, Gauge, KpiStatCard, ScreenContainer, Text } from '../../../components';
 import { useReservationsStore, useSpacesStore } from '../../../store';
 import { useTheme } from '../../../theme';
 import { formatCOP } from '../../../utils/currency';
@@ -17,32 +17,70 @@ export function DashboardScreen() {
     useShallow((s) => s.getForOwnerSpaces(owner.spaceIds)),
   );
 
-  const available = spaces.filter((s) => s.status === 'available').length;
+  const totalSlots = spaces.reduce((sum, s) => sum + s.totalSlots, 0);
+  const availableSlots = spaces.reduce((sum, s) => sum + s.availableSlots, 0);
+  const occupiedSlots = Math.max(0, totalSlots - availableSlots);
+  const occupancyPct = totalSlots > 0 ? (occupiedSlots / totalSlots) * 100 : 0;
+
   const openReservations = reservations.filter((r) =>
     ['pending', 'confirmed', 'active'].includes(r.status),
   ).length;
-  const todayEarnings = reservations
-    .filter((r) => r.status === 'completed')
-    .reduce((sum, r) => sum + r.total, 0);
+  const activeSessions = reservations.filter((r) => r.status === 'active').length;
+  const completed = reservations.filter((r) => r.status === 'completed');
+  const totalEarnings = completed.reduce((sum, r) => sum + r.subtotal, 0);
+
+  const firstName = owner.fullName.split(' ')[0];
 
   return (
     <ScreenContainer scroll glow="subtle">
-      <Text variant="overline" style={{ color: theme.colors.textTertiary }}>
-        {owner.businessName}
-      </Text>
-      <Text variant="display">Panel</Text>
-
-      <View style={{ gap: theme.spacing.md, marginTop: theme.spacing.lg }}>
-        <View style={{ flexDirection: 'row', gap: theme.spacing.md }}>
-          <KpiStatCard label="Espacios activos" value={`${available}/${spaces.length}`} />
-          <KpiStatCard label="Reservas abiertas" value={String(openReservations)} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
+        <Avatar uri={owner.avatarUrl} name={owner.fullName} size={48} />
+        <View>
+          <Text variant="subtitle">Hola, {firstName}</Text>
+          <Text variant="caption" style={{ color: theme.colors.textSecondary }}>
+            {owner.businessName}
+          </Text>
         </View>
-        <KpiStatCard
-          label="Ingresos liquidados"
-          value={formatCOP(todayEarnings)}
-          delta="Acumulado de sesiones completadas"
-          deltaTone="up"
-        />
+      </View>
+
+      <Card style={{ marginTop: theme.spacing.lg }}>
+        <Text
+          variant="overline"
+          style={{ color: theme.colors.textTertiary, letterSpacing: 0.6 }}
+        >
+          Ingresos liquidados
+        </Text>
+        <Text variant="display" style={{ marginTop: 6 }}>
+          {formatCOP(totalEarnings)}
+        </Text>
+        <Text variant="caption" style={{ color: theme.colors.textTertiary, marginTop: 2 }}>
+          {completed.length} sesiones completadas
+        </Text>
+      </Card>
+
+      <Card
+        style={{
+          marginTop: theme.spacing.md,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: theme.spacing.lg,
+        }}
+      >
+        <Gauge percent={occupancyPct} label="Ocupacion" />
+        <View style={{ flex: 1 }}>
+          <Text variant="bodyStrong">Ocupacion actual</Text>
+          <Text
+            variant="caption"
+            style={{ color: theme.colors.textSecondary, marginTop: 2 }}
+          >
+            {occupiedSlots} de {totalSlots} espacios ocupados en este momento.
+          </Text>
+        </View>
+      </Card>
+
+      <View style={{ flexDirection: 'row', gap: theme.spacing.md, marginTop: theme.spacing.md }}>
+        <KpiStatCard label="Reservas abiertas" value={String(openReservations)} glow={false} />
+        <KpiStatCard label="Sesiones activas" value={String(activeSessions)} glow={false} />
       </View>
     </ScreenContainer>
   );

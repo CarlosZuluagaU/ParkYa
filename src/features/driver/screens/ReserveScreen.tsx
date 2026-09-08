@@ -40,13 +40,14 @@ type MciName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
 /** Espeja `FEE_RATE` de `reservationsService` para el resumen previo. */
 const FEE_RATE = 0.09;
 
-type DurationValue = '1' | '2' | '3' | '5';
+type DurationValue = '1' | '2' | '3' | 'day';
 const DURATIONS: SegmentOption<DurationValue>[] = [
   { value: '1', label: '1 h' },
   { value: '2', label: '2 h' },
   { value: '3', label: '3 h' },
-  { value: '5', label: '5 h' },
+  { value: 'day', label: 'Dia' },
 ];
+const DURATION_HOURS: Record<DurationValue, number> = { '1': 1, '2': 2, '3': 3, day: 24 };
 
 const PAY_LABELS: Record<PaymentMethod, string> = {
   card: 'Tarjeta',
@@ -100,12 +101,14 @@ export function ReserveScreen() {
   const [vehicleId, setVehicleId] = useState(
     () => getDefault(MOCK_DRIVER.id)?.id ?? myVehicles[0]?.id ?? '',
   );
-  const [duration, setDuration] = useState<DurationValue>('3');
+  const [duration, setDuration] = useState<DurationValue>('2');
   const [payment, setPayment] = useState<PaymentMethod>('card');
   const [busy, setBusy] = useState(false);
 
-  const hours = Number(duration);
-  const subtotal = space ? Math.round(space.pricePerHour * hours) : 0;
+  const hours = DURATION_HOURS[duration];
+  const subtotal = space
+    ? Math.round((duration === 'day' && space.pricePerDay ? space.pricePerDay : space.pricePerHour * hours))
+    : 0;
   const fees = Math.round(subtotal * FEE_RATE);
   const total = subtotal + fees;
 
@@ -217,7 +220,11 @@ export function ReserveScreen() {
 
           <GlassPanel style={{ marginTop: theme.spacing.xl }}>
             <Row
-              label={`${formatCOP(space.pricePerHour)} x ${hours} h`}
+              label={
+                duration === 'day' && space.pricePerDay
+                  ? `Tarifa dia (${formatCOP(space.pricePerDay)})`
+                  : `${formatCOP(space.pricePerHour)} x ${hours} h`
+              }
               value={formatCOP(subtotal)}
             />
             <Row label="Servicio ParkYa (9%)" value={formatCOP(fees)} />

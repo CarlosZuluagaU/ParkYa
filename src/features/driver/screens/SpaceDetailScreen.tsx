@@ -105,8 +105,10 @@ export function SpaceDetailScreen() {
               <IconButton
                 accessibilityLabel="Volver"
                 onPress={() => navigation.goBack()}
+                style={{ backgroundColor: 'rgba(4,15,15,0.55)' }}
+                elevation="none"
               >
-                <Ionicons name="chevron-back" size={22} color={theme.colors.text} />
+                <Ionicons name="chevron-back" size={22} color="#FFFFFF" />
               </IconButton>
             </View>
             <View style={[styles.favBtn, { top: theme.spacing.sm }]}>
@@ -115,11 +117,13 @@ export function SpaceDetailScreen() {
                   isFavorite ? 'Quitar de favoritos' : 'Guardar en favoritos'
                 }
                 onPress={() => toggleFavorite(spaceId)}
+                style={{ backgroundColor: 'rgba(4,15,15,0.55)' }}
+                elevation="none"
               >
                 <Ionicons
                   name={isFavorite ? 'heart' : 'heart-outline'}
                   size={20}
-                  color={isFavorite ? theme.colors.danger : theme.colors.text}
+                  color={isFavorite ? theme.colors.danger : '#FFFFFF'}
                 />
               </IconButton>
             </View>
@@ -242,7 +246,7 @@ export function SpaceDetailScreen() {
           </View>
           <View style={{ flex: 1 }}>
             <Button
-              label={canReserve ? 'Reservar' : 'No disponible'}
+              label={canReserve ? 'Reservar espacio' : 'No disponible'}
               disabled={!canReserve}
               onPress={() => navigation.navigate('Reserve', { spaceId })}
             />

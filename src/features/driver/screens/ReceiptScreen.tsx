@@ -1,20 +1,22 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { Ionicons } from '@expo/vector-icons';
 
 import {
   Button,
   Card,
   Divider,
   ScreenContainer,
+  StarRating,
   Text,
 } from '../../../components';
 import { useReservationsStore, useSpacesStore } from '../../../store';
 import { useTheme } from '../../../theme';
 import { formatCOP } from '../../../utils/currency';
-import { formatDurationFromMinutes } from '../../../utils/date';
+import { formatDurationFromMinutes, formatTime } from '../../../utils/date';
 import { PAYMENT_METHOD_LABELS } from '../../../types';
 import type { RootStackParamList } from '../../../navigation/types';
 
@@ -42,30 +44,50 @@ export function ReceiptScreen() {
   const space = useSpacesStore((s) =>
     reservation ? s.getSpaceById(reservation.spaceId) : undefined,
   );
+  const [rating, setRating] = useState(4);
 
   return (
     <ScreenContainer scroll>
-      <Text variant="display">Recibo</Text>
-      <Text variant="body" style={{ color: theme.colors.textSecondary, marginTop: theme.spacing.sm }}>
-        {space?.name ?? 'Parqueadero'}
-      </Text>
+      <View style={{ alignItems: 'center', gap: theme.spacing.sm }}>
+        <View
+          style={{
+            width: 64,
+            height: 64,
+            borderRadius: 999,
+            backgroundColor: theme.colors.successMuted,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Ionicons name="checkmark" size={30} color={theme.colors.success} />
+        </View>
+        <Text variant="title" center style={{ textTransform: 'uppercase' }}>
+          Sesion finalizada
+        </Text>
+        <Text variant="caption" style={{ color: theme.colors.textSecondary }}>
+          {space?.name ?? 'Parqueadero'}
+        </Text>
+      </View>
 
       <Card style={{ marginTop: theme.spacing.lg }}>
         {reservation ? (
           <>
+            {reservation.checkInTime ? (
+              <Line label="Entrada" value={formatTime(reservation.checkInTime)} />
+            ) : null}
+            {reservation.checkOutTime ? (
+              <Line label="Salida" value={formatTime(reservation.checkOutTime)} />
+            ) : null}
             <Line
-              label="Duracion"
+              label="Tiempo total"
               value={
                 reservation.durationMinutes != null
                   ? formatDurationFromMinutes(reservation.durationMinutes)
                   : '-'
               }
             />
-            <Line label="Tarifa/hora" value={formatCOP(reservation.pricePerHourSnapshot)} />
-            <Line label="Subtotal" value={formatCOP(reservation.subtotal)} />
-            <Line label="Servicio ParkYa" value={formatCOP(reservation.fees)} />
             <Divider style={{ marginVertical: theme.spacing.sm }} />
-            <Line label="Total" value={formatCOP(reservation.total)} strong />
+            <Line label="Total pagado" value={formatCOP(reservation.total)} strong />
             <Text
               variant="caption"
               style={{ color: theme.colors.textTertiary, marginTop: theme.spacing.sm }}
@@ -77,6 +99,13 @@ export function ReceiptScreen() {
           <Text variant="body">Reserva no encontrada.</Text>
         )}
       </Card>
+
+      <View style={{ alignItems: 'center', marginTop: theme.spacing.xl, gap: theme.spacing.md }}>
+        <Text variant="caption" style={{ color: theme.colors.textSecondary }}>
+          ¿Como estuvo tu experiencia?
+        </Text>
+        <StarRating value={rating} onChange={setRating} />
+      </View>
 
       <View style={{ marginTop: theme.spacing.xl }}>
         <Button

@@ -2,10 +2,11 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { Ionicons } from '@expo/vector-icons';
 
 import {
   Button,
-  Card,
+  GlassPanel,
   Input,
   ScreenContainer,
   Text,
@@ -43,23 +44,39 @@ export function LoginScreen() {
   };
 
   return (
-    <ScreenContainer glow="hero" scroll>
-      <View style={{ marginTop: theme.spacing.xxl }}>
-        <Text variant="overline" style={{ color: theme.colors.accent }}>
+    <ScreenContainer glow="hero" scroll contentStyle={{ justifyContent: 'center', flex: 1 }}>
+      <View style={{ alignItems: 'center', marginBottom: theme.spacing.xl }}>
+        <View
+          style={{
+            width: 56,
+            height: 56,
+            borderRadius: 16,
+            backgroundColor: theme.colors.primary,
+            alignItems: 'center',
+            justifyContent: 'center',
+            marginBottom: theme.spacing.md,
+          }}
+        >
+          <Text variant="heading" style={{ color: theme.colors.onPrimary, fontSize: 32 }}>
+            P
+          </Text>
+        </View>
+        <Text variant="title" center style={{ textTransform: 'uppercase' }}>
           ParkYa Negocios
         </Text>
-        <Text variant="display" style={{ marginTop: theme.spacing.xs }}>
+        <Text variant="caption" style={{ color: theme.colors.textSecondary, marginTop: 4 }}>
           Administra tu parqueadero
         </Text>
       </View>
 
-      <Card style={{ marginTop: theme.spacing.xl, gap: theme.spacing.md }}>
+      <GlassPanel style={{ gap: theme.spacing.md }}>
         <Input
-          label="Correo"
+          label="Correo electronico"
           autoCapitalize="none"
           keyboardType="email-address"
           value={email}
           onChangeText={setEmail}
+          leftIcon={<Ionicons name="mail-outline" size={16} color={theme.colors.textTertiary} />}
         />
         <Input
           label="Contrasena"
@@ -67,14 +84,37 @@ export function LoginScreen() {
           value={password}
           onChangeText={setPassword}
           error={error}
-          hint="Demo: negocios@elpobladoparking.co / parkya"
+          hint={error ? undefined : `Demo: ${DEMO_EMAIL} / ${DEMO_PASSWORD}`}
+          leftIcon={<Ionicons name="lock-closed-outline" size={16} color={theme.colors.textTertiary} />}
         />
+        <Text
+          variant="caption"
+          onPress={() => toast.show('Recuperacion de contrasena proximamente', 'info')}
+          style={{ alignSelf: 'flex-end', color: theme.colors.textSecondary }}
+        >
+          ¿Olvidaste tu contrasena?
+        </Text>
         <Button
-          label={status === 'loading' ? 'Ingresando...' : 'Ingresar'}
+          label={status === 'loading' ? 'Ingresando...' : 'Iniciar sesion'}
           loading={status === 'loading'}
           onPress={submit}
         />
-      </Card>
+      </GlassPanel>
+
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: theme.spacing.sm,
+          marginTop: theme.spacing.lg,
+        }}
+      >
+        <Ionicons name="business-outline" size={15} color={theme.colors.textSecondary} />
+        <Text variant="caption" style={{ color: theme.colors.textSecondary, fontWeight: '700' }}>
+          +1.200 parqueaderos afiliados
+        </Text>
+      </View>
     </ScreenContainer>
   );
 }
