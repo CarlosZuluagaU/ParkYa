@@ -4,6 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import { Button, GlowBackground, ScreenContainer, Text } from '../../../components';
+import { isSupabaseConfigured } from '../../../lib/supabase';
 import { useTheme } from '../../../theme';
 import type { RootStackParamList } from '../../../navigation/types';
 
@@ -94,7 +95,10 @@ export function WelcomeScreen() {
         </Text>
 
         <View style={{ width: '100%', gap: theme.spacing.md, marginTop: theme.spacing.xs }}>
-          <Button label="Buscar parqueo" onPress={() => navigation.navigate('DriverTabs')} />
+          <Button
+            label="Buscar parqueo"
+            onPress={() => navigation.navigate(isSupabaseConfigured ? 'DriverLogin' : 'DriverTabs')}
+          />
           <Button
             label="Tengo un negocio"
             variant="ghost"

@@ -27,6 +27,7 @@ export { GlowBackground, type GlowBackgroundProps } from './GlowBackground';
 export { GlassPanel, type GlassPanelProps } from './GlassPanel';
 export { ScreenContainer, type ScreenContainerProps } from './ScreenContainer';
 export { SpaceMarker, type SpaceMarkerProps } from './SpaceMarker';
+export { MiniMap, type MiniMapProps } from './MiniMap';
 export { ToastProvider, useToast, type ToastTone } from './Toast';
 export { Switch, type SwitchProps } from './Switch';
 export { Gauge, type GaugeProps } from './Gauge';

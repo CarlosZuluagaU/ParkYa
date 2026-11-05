@@ -19,6 +19,7 @@ export function Chip({ label, selected, onPress, icon, style }: ChipProps) {
       accessibilityRole="button"
       accessibilityState={{ selected: !!selected }}
       onPress={onPress}
+      hitSlop={6}
       style={({ pressed }) => [
         styles.base,
         {

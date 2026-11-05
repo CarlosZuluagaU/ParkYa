@@ -1,3 +1,5 @@
+import { Linking, Platform } from 'react-native';
+
 import type { Coordinates, MapRegion } from '../types';
 
 const EARTH_RADIUS_KM = 6371;
@@ -44,4 +46,19 @@ export function regionForCoordinates(
     latitudeDelta: Math.max((maxLat - minLat) * paddingFactor, 0.01),
     longitudeDelta: Math.max((maxLon - minLon) * paddingFactor, 0.01),
   };
+}
+
+/** Abre la app de mapas nativa (Apple Maps / Google Maps) con ruta hasta `point`. */
+export function openDirections(point: Coordinates): void {
+  const destination = `${point.latitude},${point.longitude}`;
+  const web = `https://www.google.com/maps/dir/?api=1&destination=${destination}`;
+  const url = Platform.select({
+    ios: `maps://?daddr=${destination}&dirflg=d`,
+    android: `google.navigation:q=${destination}`,
+    default: web,
+  });
+  // Sin app de mapas instalada (p. ej. emulador) se cae al navegador.
+  Linking.openURL(url)
+    .catch(() => Linking.openURL(web))
+    .catch(() => {});
 }

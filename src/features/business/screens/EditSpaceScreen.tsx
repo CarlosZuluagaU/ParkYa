@@ -134,13 +134,22 @@ export function EditSpaceScreen() {
       </View>
 
       <Card style={{ marginTop: theme.spacing.lg, gap: theme.spacing.md }}>
-        <Input label="Nombre" value={name} onChangeText={setName} />
-        <Input label="Direccion" value={address} onChangeText={setAddress} />
+        <Input label="Nombre" autoCapitalize="words" value={name} onChangeText={setName} />
+        <Input
+          label="Direccion"
+          autoCapitalize="words"
+          autoCorrect={false}
+          autoComplete="street-address"
+          textContentType="fullStreetAddress"
+          value={address}
+          onChangeText={setAddress}
+        />
         <Input
           label="Precio por hora (COP)"
           keyboardType="number-pad"
+          maxLength={7}
           value={price}
-          onChangeText={setPrice}
+          onChangeText={(t) => setPrice(t.replace(/\D/g, ''))}
         />
       </Card>
 

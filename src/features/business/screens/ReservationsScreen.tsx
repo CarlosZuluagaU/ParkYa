@@ -2,6 +2,8 @@ import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 import { isToday } from 'date-fns';
+import { useNavigation } from '@react-navigation/native';
+import { Ionicons } from '@expo/vector-icons';
 
 import {
   Avatar,
@@ -9,9 +11,11 @@ import {
   Card,
   Chip,
   EmptyState,
+  IconButton,
   ScreenContainer,
   StatusDot,
   Text,
+  useToast,
 } from '../../../components';
 import { useReservationsStore, useSpacesStore, useVehiclesStore } from '../../../store';
 import { useTheme } from '../../../theme';
@@ -28,13 +32,13 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: 'confirmed', label: 'Confirmadas' },
 ];
 
-function driverName(driverId: string): string {
-  const user = MOCK_USERS.find((u) => u.id === driverId);
-  return user?.fullName ?? 'Conductor';
+function driverName(r: Reservation): string {
+  return r.driverName ?? MOCK_USERS.find((u) => u.id === r.driverId)?.fullName ?? 'Conductor';
 }
 
 export function ReservationsScreen() {
   const theme = useTheme();
+  const navigation = useNavigation();
   const owner = useCurrentOwner();
   const [filter, setFilter] = useState<Filter>('pending');
 
@@ -43,8 +47,12 @@ export function ReservationsScreen() {
   );
   const getSpaceById = useSpacesStore((s) => s.getSpaceById);
   const vehicles = useVehiclesStore((s) => s.vehicles);
+  const toast = useToast();
   const confirmReservation = useReservationsStore((s) => s.confirm);
   const rejectReservation = useReservationsStore((s) => s.reject);
+  const run = (action: Promise<void>) => {
+    action.catch((e: Error) => toast.show(e.message, 'error'));
+  };
 
   const rows = useMemo(() => {
     switch (filter) {
@@ -60,16 +68,16 @@ export function ReservationsScreen() {
   }, [all, filter]);
 
   const renderCard = (r: Reservation) => {
-    const plate = vehicles.find((v) => v.id === r.vehicleId)?.plate ?? '—';
+    const plate = r.vehiclePlate ?? vehicles.find((v) => v.id === r.vehicleId)?.plate ?? '—';
     const isPending = r.status === 'pending';
 
     return (
       <Card key={r.id} style={{ marginBottom: theme.spacing.md }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
-          <Avatar name={driverName(r.driverId)} size={40} />
+          <Avatar name={driverName(r)} size={40} />
           <View style={{ flex: 1 }}>
             <Text variant="bodyStrong" numberOfLines={1}>
-              {driverName(r.driverId)}
+              {driverName(r)}
             </Text>
             <Text variant="caption" style={{ color: theme.colors.textSecondary, marginTop: 2 }}>
               {getSpaceById(r.spaceId)?.name ?? r.spaceId} · {plate}
@@ -88,11 +96,11 @@ export function ReservationsScreen() {
               <Button
                 label="Rechazar"
                 variant="danger"
-                onPress={() => rejectReservation(r.id)}
+                onPress={() => run(rejectReservation(r.id))}
               />
             </View>
             <View style={{ flex: 1 }}>
-              <Button label="Aceptar" onPress={() => confirmReservation(r.id)} />
+              <Button label="Aceptar" onPress={() => run(confirmReservation(r.id))} />
             </View>
           </View>
         ) : null}
@@ -102,7 +110,16 @@ export function ReservationsScreen() {
 
   return (
     <ScreenContainer scroll>
-      <Text variant="display">Reservas</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Text variant="display">Reservas</Text>
+        <IconButton
+          variant="primary"
+          accessibilityLabel="Escanear codigo de acceso"
+          onPress={() => navigation.navigate('ScanAccess')}
+        >
+          <Ionicons name="qr-code-outline" size={20} color={theme.colors.onPrimary} />
+        </IconButton>
+      </View>
 
       <View
         style={{

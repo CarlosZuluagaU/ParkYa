@@ -12,6 +12,7 @@ import {
   Text,
   useToast,
 } from '../../../components';
+import { isSupabaseConfigured } from '../../../lib/supabase';
 import { useAuthStore } from '../../../store';
 import { useTheme } from '../../../theme';
 import type { RootStackParamList } from '../../../navigation/types';
@@ -28,8 +29,9 @@ export function LoginScreen() {
   const loginOwner = useAuthStore((s) => s.loginOwner);
   const status = useAuthStore((s) => s.status);
 
-  const [email, setEmail] = useState(DEMO_EMAIL);
-  const [password, setPassword] = useState(DEMO_PASSWORD);
+  // Las credenciales de demo solo existen sin backend.
+  const [email, setEmail] = useState(isSupabaseConfigured ? '' : DEMO_EMAIL);
+  const [password, setPassword] = useState(isSupabaseConfigured ? '' : DEMO_PASSWORD);
   const [error, setError] = useState<string | null>(null);
 
   const submit = async () => {
@@ -73,7 +75,11 @@ export function LoginScreen() {
         <Input
           label="Correo electronico"
           autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="email"
+          textContentType="emailAddress"
           keyboardType="email-address"
+          returnKeyType="next"
           value={email}
           onChangeText={setEmail}
           leftIcon={<Ionicons name="mail-outline" size={16} color={theme.colors.textTertiary} />}
@@ -81,10 +87,16 @@ export function LoginScreen() {
         <Input
           label="Contrasena"
           secureTextEntry
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="current-password"
+          textContentType="password"
+          returnKeyType="go"
+          onSubmitEditing={() => void submit()}
           value={password}
           onChangeText={setPassword}
           error={error}
-          hint={error ? undefined : `Demo: ${DEMO_EMAIL} / ${DEMO_PASSWORD}`}
+          hint={error || isSupabaseConfigured ? undefined : `Demo: ${DEMO_EMAIL} / ${DEMO_PASSWORD}`}
           leftIcon={<Ionicons name="lock-closed-outline" size={16} color={theme.colors.textTertiary} />}
         />
         <Text
@@ -99,6 +111,16 @@ export function LoginScreen() {
           loading={status === 'loading'}
           onPress={submit}
         />
+        {isSupabaseConfigured ? (
+          <Text
+            variant="caption"
+            center
+            onPress={() => navigation.navigate('Register', { role: 'owner' })}
+            style={{ color: theme.colors.primary, fontWeight: '700' }}
+          >
+            ¿Tu negocio aun no esta en ParkYa? Registralo
+          </Text>
+        ) : null}
       </GlassPanel>
 
       <View

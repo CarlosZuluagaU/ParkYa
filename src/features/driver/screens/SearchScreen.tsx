@@ -187,6 +187,7 @@ export function SearchScreen() {
             key={`${space.id}:${selectedId === space.id}`}
             coordinate={space.coordinates}
             anchor={{ x: 0.5, y: 1 }}
+            tracksViewChanges={false}
             onPress={() => focusSpace(space)}
           >
             <SpaceMarker
@@ -216,6 +217,8 @@ export function SearchScreen() {
             value={query}
             onChangeText={setQuery}
             returnKeyType="search"
+            autoCorrect={false}
+            autoCapitalize="none"
             leftIcon={
               <Ionicons name="search" size={18} color={theme.colors.textTertiary} />
             }

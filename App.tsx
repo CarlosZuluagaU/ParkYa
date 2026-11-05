@@ -14,7 +14,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ToastProvider } from './src/components';
 import { useLoadFonts } from './src/hooks/useLoadFonts';
 import { RootNavigator } from './src/navigation/RootNavigator';
-import { useSpacesStore } from './src/store';
+import { isSupabaseConfigured } from './src/lib/supabase';
+import { useAuthStore, useReservationsStore, useSpacesStore } from './src/store';
 import { ThemeProvider, useTheme } from './src/theme';
 
 function navigationTheme(theme: ReturnType<typeof useTheme>): NavTheme {
@@ -36,15 +37,50 @@ function navigationTheme(theme: ReturnType<typeof useTheme>): NavTheme {
 function Root() {
   const theme = useTheme();
   const loadSpaces = useSpacesStore((s) => s.load);
+  const restore = useAuthStore((s) => s.restore);
+  const ready = useAuthStore((s) => s.ready);
 
   useEffect(() => {
-    void loadSpaces();
-  }, [loadSpaces]);
+    void restore();
+    // Con backend los espacios se cargan al iniciar sesion (ver `startSync`).
+    if (!isSupabaseConfigured) void loadSpaces();
+  }, [loadSpaces, restore]);
+
+  // Reservas a las que nadie llego: se vencen y liberan el cupo.
+  useEffect(() => {
+    const check = () => void useReservationsStore.getState().expireStale();
+    check();
+    const id = setInterval(check, 30_000);
+    return () => clearInterval(id);
+  }, []);
+
+  if (!ready) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: theme.colors.background,
+        }}
+      >
+        <ActivityIndicator color={theme.colors.primary} />
+      </View>
+    );
+  }
+
+  // Con sesion guardada se entra directo al flujo del rol.
+  const user = useAuthStore.getState().user;
+  const initialRoute = !isSupabaseConfigured || !user
+    ? 'Welcome'
+    : user.role === 'owner'
+      ? 'BusinessTabs'
+      : 'DriverTabs';
 
   return (
     <ToastProvider>
       <NavigationContainer theme={navigationTheme(theme)}>
-        <RootNavigator />
+        <RootNavigator initialRouteName={initialRoute} />
       </NavigationContainer>
     </ToastProvider>
   );
