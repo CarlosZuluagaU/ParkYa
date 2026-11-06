@@ -5,8 +5,8 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
-import MapView, { Marker, PROVIDER_DEFAULT } from 'react-native-maps';
 import BottomSheet, { BottomSheetFlatList } from '@gorhom/bottom-sheet';
+import { LeafletMap } from '../../../components/LeafletMap';
 
 import {
   Card,
@@ -14,7 +14,6 @@ import {
   EmptyState,
   Input,
   PriceTag,
-  SpaceMarker,
   StatusDot,
   Text,
 } from '../../../components';
@@ -52,7 +51,6 @@ export function SearchScreen() {
 
   const { coords, permission, request } = useLocation(true);
 
-  const mapRef = useRef<MapView>(null);
   const sheetRef = useRef<BottomSheet>(null);
   const snapPoints = useMemo(() => ['14%', '48%', '92%'], []);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -92,10 +90,6 @@ export function SearchScreen() {
 
   const focusSpace = useCallback((space: Space) => {
     setSelectedId(space.id);
-    mapRef.current?.animateToRegion(
-      { ...space.coordinates, latitudeDelta: 0.012, longitudeDelta: 0.012 },
-      350,
-    );
     sheetRef.current?.snapToIndex(1);
   }, []);
 
@@ -172,32 +166,16 @@ export function SearchScreen() {
     <View style={[styles.root, { backgroundColor: theme.colors.background }]}>
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
 
-      <MapView
-        ref={mapRef}
-        style={StyleSheet.absoluteFill}
-        provider={PROVIDER_DEFAULT}
+      <LeafletMap
+        spaces={results.map((r) => r.space)}
         initialRegion={region}
-        onRegionChangeComplete={(r) => setRegion(r)}
+        selectedId={selectedId}
+        onMarkerPress={(id) => {
+          const found = results.find((r) => r.space.id === id);
+          if (found) focusSpace(found.space);
+        }}
         showsUserLocation={permission === 'granted'}
-        showsMyLocationButton={false}
-        toolbarEnabled={false}
-      >
-        {results.map(({ space }) => (
-          <Marker
-            key={`${space.id}:${selectedId === space.id}`}
-            coordinate={space.coordinates}
-            anchor={{ x: 0.5, y: 1 }}
-            tracksViewChanges={false}
-            onPress={() => focusSpace(space)}
-          >
-            <SpaceMarker
-              status={space.status}
-              pricePerHour={space.pricePerHour}
-              selected={selectedId === space.id}
-            />
-          </Marker>
-        ))}
-      </MapView>
+      />
 
       <View
         style={[styles.overlay, { top: insets.top + theme.spacing.sm }]}
