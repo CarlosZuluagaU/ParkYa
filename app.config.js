@@ -1,12 +1,16 @@
-require('dotenv').config();
+// Expo CLI ya carga `.env`; dotenv queda como respaldo para herramientas externas.
+require('dotenv').config({ quiet: true });
 
-const appJson = require('./app.json');
-
-/** @type {import('expo/config').ExpoConfig} */
-module.exports = {
-  ...appJson.expo,
+/**
+ * Extiende app.json (que llega como `config`). La API key de Google Maps solo se
+ * usa en development/production builds: en Expo Go la app usa Leaflet + OSM.
+ * @param {{ config: import('expo/config').ExpoConfig }} ctx
+ * @returns {import('expo/config').ExpoConfig}
+ */
+module.exports = ({ config }) => ({
+  ...config,
   plugins: [
-    ...appJson.expo.plugins,
+    ...(config.plugins ?? []),
     [
       'react-native-maps',
       {
@@ -14,4 +18,4 @@ module.exports = {
       },
     ],
   ],
-};
+});

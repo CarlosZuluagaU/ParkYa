@@ -21,6 +21,7 @@ import { useTheme } from '../../../theme';
 import { formatClock } from '../../../utils/date';
 import { spotLabel } from '../../../utils/hash';
 import type { RootStackParamList } from '../../../navigation/types';
+import { ChatButton } from '../../chat/ChatButton';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'ActiveSession'>;
 type Rt = RouteProp<RootStackParamList, 'ActiveSession'>;
@@ -192,6 +193,15 @@ export function ActiveSessionScreen() {
             gap: theme.spacing.md,
           }}
         >
+          {reservation ? (
+            <ChatButton
+              mode="button"
+              label="Escribir al parqueadero"
+              reservationId={reservationId}
+              as="driver"
+              myId={reservation.driverId}
+            />
+          ) : null}
           {hasEntered ? (
             <Button label="Extender +1h" variant="secondary" onPress={() => void handleExtend()} />
           ) : (

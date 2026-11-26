@@ -17,12 +17,18 @@ import {
   Text,
   useToast,
 } from '../../../components';
-import { useReservationsStore, useSpacesStore, useVehiclesStore } from '../../../store';
+import {
+  useMessagesStore,
+  useReservationsStore,
+  useSpacesStore,
+  useVehiclesStore,
+} from '../../../store';
 import { useTheme } from '../../../theme';
 import { formatTime } from '../../../utils/date';
 import { MOCK_USERS } from '../../../services/mock/users.mock';
 import { useCurrentOwner } from '../useCurrentOwner';
-import type { Reservation } from '../../../types';
+import { ChatButton } from '../../chat/ChatButton';
+import { canChat, type Reservation } from '../../../types';
 
 type Filter = 'pending' | 'today' | 'confirmed';
 
@@ -48,6 +54,11 @@ export function ReservationsScreen() {
   const getSpaceById = useSpacesStore((s) => s.getSpaceById);
   const vehicles = useVehiclesStore((s) => s.vehicles);
   const toast = useToast();
+  // Reservas cerradas con conversacion: el chat sigue visible para consulta.
+  const chatIds = useMessagesStore(
+    useShallow((s) => [...new Set(s.messages.map((m) => m.reservationId))]),
+  );
+  const hasChat = useMemo(() => new Set(chatIds), [chatIds]);
   const confirmReservation = useReservationsStore((s) => s.confirm);
   const rejectReservation = useReservationsStore((s) => s.reject);
   const run = (action: Promise<void>) => {
@@ -87,7 +98,12 @@ export function ReservationsScreen() {
               {r.endTime ? ` – ${formatTime(r.endTime)}` : ''}
             </Text>
           </View>
-          {!isPending ? <StatusDot status={r.status} /> : null}
+          <View style={{ alignItems: 'flex-end', gap: theme.spacing.sm }}>
+            {!isPending ? <StatusDot status={r.status} /> : null}
+            {canChat(r) || hasChat.has(r.id) ? (
+              <ChatButton reservationId={r.id} as="owner" myId={owner.id} />
+            ) : null}
+          </View>
         </View>
 
         {isPending ? (

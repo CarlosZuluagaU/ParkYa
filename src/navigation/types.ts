@@ -18,6 +18,8 @@ export type RootStackParamList = {
   BusinessTabs: NavigatorScreenParams<BusinessTabParamList> | undefined;
   EditSpace: { spaceId?: string }; // undefined = crear nuevo
   ScanAccess: undefined;
+  /** Chat de una reserva; `as` indica desde que lado se abre. */
+  Chat: { reservationId: string; as: UserRole };
 };
 
 export type DriverTabParamList = {

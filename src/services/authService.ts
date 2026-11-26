@@ -61,7 +61,8 @@ export const authService = {
     const user = await fetchProfile(data.user.id);
     if (user.role !== role) {
       await db().auth.signOut();
-      throw new Error(ROLE_MISMATCH[user.role]);
+      // El mensaje depende de por donde se intento entrar (`role`), no del rol real.
+      throw new Error(ROLE_MISMATCH[role]);
     }
     return user;
   },

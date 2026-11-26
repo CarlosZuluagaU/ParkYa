@@ -13,6 +13,7 @@ import { LoginScreen } from '../features/business/screens/LoginScreen';
 import { EditSpaceScreen } from '../features/business/screens/EditSpaceScreen';
 import { AuthScreen } from '../features/_shared/AuthScreen';
 import { ScanAccessScreen } from '../features/business/screens/ScanAccessScreen';
+import { ChatScreen } from '../features/chat/ChatScreen';
 import { DriverTabs } from './DriverTabs';
 import { BusinessTabs } from './BusinessTabs';
 import type { RootStackParamList } from './types';
@@ -50,6 +51,9 @@ export function RootNavigator({
       <Stack.Screen name="BusinessTabs" component={BusinessTabs} />
       <Stack.Screen name="EditSpace" component={EditSpaceScreen} />
       <Stack.Screen name="ScanAccess" component={ScanAccessScreen} />
+
+      {/* Compartido */}
+      <Stack.Screen name="Chat" component={ChatScreen} />
     </Stack.Navigator>
   );
 }

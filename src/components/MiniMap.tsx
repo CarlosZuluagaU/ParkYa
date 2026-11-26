@@ -1,11 +1,11 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Pressable, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
-import MapView, { Marker, PROVIDER_DEFAULT } from 'react-native-maps';
+import WebView from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
 
 import { useTheme } from '../theme';
 import type { Coordinates, SpaceStatus } from '../types';
-import { SpaceMarker } from './SpaceMarker';
+import { BASE_CSS, BASE_JS, LEAFLET_HEAD, num, priceLabel, statusColor } from './leaflet';
 import { Text } from './Text';
 
 export interface MiniMapProps {
@@ -17,10 +17,34 @@ export interface MiniMapProps {
   style?: StyleProp<ViewStyle>;
 }
 
+function buildHtml(c: Coordinates, status: SpaceStatus, price?: number): string {
+  const label = JSON.stringify(priceLabel(price) || '&nbsp;');
+  const color = JSON.stringify(statusColor(status));
+  return `<!DOCTYPE html>
+<html><head>${LEAFLET_HEAD}<style>${BASE_CSS}
+  .leaflet-control-attribution { font-size: 8px; }
+</style></head>
+<body><div id="map"></div>
+<script>
+  ${BASE_JS}
+  var map = L.map('map', {
+    zoomControl: false, dragging: false, touchZoom: false, doubleClickZoom: false,
+    scrollWheelZoom: false, boxZoom: false, keyboard: false, tap: false,
+  }).setView([${num(c.latitude)}, ${num(c.longitude)}], 16);
+  addTiles(map);
+  L.marker([${num(c.latitude)}, ${num(c.longitude)}], { icon: priceIcon(${label}, ${color}), interactive: false }).addTo(map);
+  window.addEventListener('resize', function() {
+    map.invalidateSize();
+    map.setView([${num(c.latitude)}, ${num(c.longitude)}], 16);
+  });
+</script></body></html>`;
+}
+
 /**
  * Vista previa estatica del mapa (no interactiva: sin scroll/zoom/rotacion)
  * para mostrar la ubicacion de un espacio dentro de otra pantalla. `onPress`
  * se usa tipicamente para abrir la app de mapas nativa con la ruta.
+ * Usa Leaflet + OpenStreetMap (sin API key, compatible con Expo Go).
  */
 export function MiniMap({
   coordinates,
@@ -31,6 +55,11 @@ export function MiniMap({
   style,
 }: MiniMapProps) {
   const theme = useTheme();
+  const { latitude, longitude } = coordinates;
+  const html = useMemo(
+    () => buildHtml({ latitude, longitude }, status, pricePerHour),
+    [latitude, longitude, status, pricePerHour],
+  );
 
   return (
     <Pressable
@@ -49,26 +78,18 @@ export function MiniMap({
         style,
       ]}
     >
-      <MapView
-        style={StyleSheet.absoluteFill}
-        provider={PROVIDER_DEFAULT}
-        initialRegion={{
-          ...coordinates,
-          latitudeDelta: 0.006,
-          longitudeDelta: 0.006,
-        }}
-        scrollEnabled={false}
-        zoomEnabled={false}
-        pitchEnabled={false}
-        rotateEnabled={false}
-        toolbarEnabled={false}
-        liteMode
-        pointerEvents="none"
-      >
-        <Marker coordinate={coordinates} anchor={{ x: 0.5, y: 1 }} tracksViewChanges={false}>
-          <SpaceMarker status={status} pricePerHour={pricePerHour} />
-        </Marker>
-      </MapView>
+      {/* pointerEvents="none": el toque lo recibe el Pressable, no el WebView */}
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        <WebView
+          style={StyleSheet.absoluteFill}
+          source={{ html }}
+          originWhitelist={['*']}
+          javaScriptEnabled
+          cacheEnabled
+          scrollEnabled={false}
+          androidLayerType="hardware"
+        />
+      </View>
 
       {onPress ? (
         <View

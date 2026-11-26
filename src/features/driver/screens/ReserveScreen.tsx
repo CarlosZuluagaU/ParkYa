@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
@@ -105,6 +105,13 @@ export function ReserveScreen() {
   const [vehicleId, setVehicleId] = useState(
     () => getDefault(driver.id)?.id ?? myVehicles[0]?.id ?? '',
   );
+  // Si el vehiculo elegido ya no existe (o no habia ninguno y se acaba de agregar
+  // uno desde aqui), se toma el predeterminado o el primero.
+  useEffect(() => {
+    if (myVehicles.some((v) => v.id === vehicleId)) return;
+    setVehicleId(getDefault(driver.id)?.id ?? myVehicles[0]?.id ?? '');
+  }, [myVehicles, vehicleId, getDefault, driver.id]);
+
   const [duration, setDuration] = useState<DurationValue>('2');
   const [payment, setPayment] = useState<PaymentMethod>('card');
   const [busy, setBusy] = useState(false);

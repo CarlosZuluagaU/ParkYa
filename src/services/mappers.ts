@@ -1,4 +1,4 @@
-import type { AppUser, Reservation, Space, Vehicle } from '../types';
+import type { AppUser, ChatMessage, Reservation, Space, Vehicle } from '../types';
 import { EMPTY_AMENITIES } from '../types';
 
 // Filas tal como llegan de Supabase (snake_case). Se tipan laxas a proposito:
@@ -125,4 +125,15 @@ export function userFromProfile(r: Row): AppUser {
     };
   }
   return { ...base, role: 'driver', vehicleIds: [], favoriteSpaceIds: [] };
+}
+
+export function messageFromRow(r: Row): ChatMessage {
+  return {
+    id: r.id,
+    reservationId: r.reservation_id,
+    senderId: r.sender_id,
+    body: r.body,
+    createdAt: r.created_at,
+    readAt: opt(r.read_at),
+  };
 }

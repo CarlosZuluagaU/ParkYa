@@ -17,6 +17,8 @@ import { GlowBackground } from './GlowBackground';
 export interface ScreenContainerProps {
   children: React.ReactNode;
   scroll?: boolean;
+  /** Solo con `scroll`: permite pausar el scroll (p. ej. mientras se arrastra un mapa). */
+  scrollEnabled?: boolean;
   padded?: boolean;
   glow?: boolean | 'subtle' | 'hero';
   edges?: Edge[];
@@ -27,6 +29,7 @@ export interface ScreenContainerProps {
 export function ScreenContainer({
   children,
   scroll = false,
+  scrollEnabled = true,
   padded = true,
   glow = false,
   edges = ['top', 'bottom'],
@@ -58,6 +61,7 @@ export function ScreenContainer({
         {scroll ? (
           <ScrollView
             contentContainerStyle={[inner, contentStyle]}
+            scrollEnabled={scrollEnabled}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
             showsVerticalScrollIndicator={false}

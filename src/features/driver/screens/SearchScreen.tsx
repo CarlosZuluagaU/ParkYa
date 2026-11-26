@@ -88,9 +88,23 @@ export function SearchScreen() {
       });
   }, [spaces, filters, query, coords]);
 
+  const mapSpaces = useMemo(() => results.map((r) => r.space), [results]);
+
+  // El espacio elegido en el mapa va de primero en la lista. No se usa
+  // scrollToIndex: @gorhom/bottom-sheet bloquea el scroll de la lista mientras
+  // el panel no esta en su punto mas alto, y alli taparia el mapa.
+  const listData = useMemo(() => {
+    const idx = selectedId ? results.findIndex((r) => r.space.id === selectedId) : -1;
+    if (idx <= 0) return results;
+    return [results[idx], ...results.slice(0, idx), ...results.slice(idx + 1)];
+  }, [results, selectedId]);
+
+  const listRef = useRef<React.ComponentRef<typeof BottomSheetFlatList<Result>>>(null);
+
   const focusSpace = useCallback((space: Space) => {
     setSelectedId(space.id);
     sheetRef.current?.snapToIndex(1);
+    listRef.current?.scrollToOffset({ offset: 0, animated: true });
   }, []);
 
   const renderItem = useCallback(
@@ -167,14 +181,14 @@ export function SearchScreen() {
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
 
       <LeafletMap
-        spaces={results.map((r) => r.space)}
+        spaces={mapSpaces}
         initialRegion={region}
         selectedId={selectedId}
         onMarkerPress={(id) => {
           const found = results.find((r) => r.space.id === id);
           if (found) focusSpace(found.space);
         }}
-        showsUserLocation={permission === 'granted'}
+        userLocation={permission === 'granted' ? coords : null}
       />
 
       <View
@@ -244,7 +258,8 @@ export function SearchScreen() {
         handleIndicatorStyle={{ backgroundColor: theme.colors.textTertiary }}
       >
         <BottomSheetFlatList
-          data={results}
+          ref={listRef}
+          data={listData}
           keyExtractor={(item: Result) => item.space.id}
           renderItem={renderItem}
           contentContainerStyle={{

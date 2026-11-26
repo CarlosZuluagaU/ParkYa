@@ -32,7 +32,7 @@ export function regionForCoordinates(
   paddingFactor = 1.4,
 ): MapRegion {
   if (points.length === 0) {
-    return { latitude: 6.2098, longitude: -75.5709, latitudeDelta: 0.05, longitudeDelta: 0.05 };
+    return { latitude: 6.153, longitude: -75.376, latitudeDelta: 0.04, longitudeDelta: 0.04 };
   }
   const lats = points.map((p) => p.latitude);
   const lons = points.map((p) => p.longitude);

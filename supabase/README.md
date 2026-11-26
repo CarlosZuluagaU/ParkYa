@@ -4,7 +4,8 @@ Sin configurar, la app corre en **modo demo** con datos locales. Para activar
 el backend:
 
 1. Crea un proyecto en <https://supabase.com>.
-2. En **SQL Editor**, pega y ejecuta `schema.sql` y despues `availability.sql`.
+2. En **SQL Editor**, pega y ejecuta `schema.sql`, despues `availability.sql`
+   y por ultimo `chat.sql`.
 3. En **Authentication > Sign In / Providers > Email**, desactiva
    *Confirm email* mientras desarrollas (si queda activo, cada cuenta nueva
    debe confirmar el correo antes de poder entrar).
@@ -31,3 +32,7 @@ el backend:
   (`expires_at`). Lo revisa `pg_cron` cada minuto con
   `expire_stale_reservations()`. Si cambias el plazo, cambia tambien
   `ARRIVAL_GRACE_MINUTES` en `src/types/reservation.ts`.
+- Chat (`chat.sql`): cada reserva tiene su conversacion entre el conductor y
+  el dueno del espacio. Solo ellos dos leen y escriben (`messages` con RLS via
+  `is_reservation_participant`). Los mensajes no se editan; `read_at` lo pone
+  `mark_messages_read` y llega al otro lado por tiempo real.

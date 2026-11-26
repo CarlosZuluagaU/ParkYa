@@ -1,121 +1,169 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { StyleSheet } from 'react-native';
 import WebView from 'react-native-webview';
 
-import type { Space } from '../types';
+import type { Coordinates, Space } from '../types';
+import { BASE_CSS, BASE_JS, LEAFLET_HEAD, num, priceLabel, statusColor } from './leaflet';
 
 interface LeafletMapProps {
   spaces: Space[];
   initialRegion: { latitude: number; longitude: number; latitudeDelta: number; longitudeDelta: number };
   selectedId?: string | null;
   onMarkerPress?: (spaceId: string) => void;
-  showsUserLocation?: boolean;
+  /** Punto azul con la ubicacion del usuario (null/undefined = no se dibuja). */
+  userLocation?: Coordinates | null;
   style?: object;
 }
 
-function statusColor(status: Space['status']): string {
-  switch (status) {
-    case 'available': return '#2BA84A';
-    case 'reserved':  return '#F59E0B';
-    case 'occupied':  return '#EF4444';
-    default:          return '#9CA3AF';
-  }
-}
-
+// selectedId is intentionally excluded — selection is updated via injectJavaScript
 function buildHtml(
   spaces: Space[],
   region: LeafletMapProps['initialRegion'],
-  selectedId: string | null | undefined,
+  user: Coordinates | null,
 ): string {
   const markersJson = JSON.stringify(
     spaces.map((s) => ({
       id: s.id,
       lat: s.coordinates.latitude,
       lng: s.coordinates.longitude,
-      price: s.pricePerHour,
-      status: s.status,
+      label: priceLabel(s.pricePerHour),
       color: statusColor(s.status),
-      selected: s.id === selectedId,
     })),
   );
+  const userJson = user
+    ? JSON.stringify({ lat: user.latitude, lng: user.longitude })
+    : 'null';
 
   return `<!DOCTYPE html>
 <html>
 <head>
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body, #map { width: 100%; height: 100%; }
-  .park-marker {
-    display: flex; align-items: center; justify-content: center;
-    padding: 5px 10px; border-radius: 999px; border: 2px solid white;
-    font-family: -apple-system, sans-serif; font-size: 13px; font-weight: 700;
-    color: white; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,0.25);
-    cursor: pointer;
-  }
-  .park-marker.selected {
-    transform: scale(1.15); box-shadow: 0 3px 10px rgba(0,0,0,0.4);
-  }
-  .marker-wrap { display: flex; flex-direction: column; align-items: center; }
-  .marker-pointer {
-    width: 0; height: 0;
-    border-left: 5px solid transparent; border-right: 5px solid transparent;
-    border-top-width: 7px; border-top-style: solid;
-    margin-top: -1px;
-  }
-</style>
+${LEAFLET_HEAD}
+<style>${BASE_CSS}</style>
 </head>
 <body>
 <div id="map"></div>
 <script>
+  ${BASE_JS}
   var map = L.map('map', { zoomControl: false }).setView(
-    [${region.latitude}, ${region.longitude}],
+    [${num(region.latitude)}, ${num(region.longitude)}],
     15
   );
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution: '© OpenStreetMap'
-  }).addTo(map);
+  addTiles(map);
 
   var spaces = ${markersJson};
+  var user = ${userJson};
+  var markerEls = {};
 
   spaces.forEach(function(s) {
-    var price = '$' + s.price.toLocaleString('es-CO');
-    var html = '<div class="marker-wrap">'
-      + '<div class="park-marker' + (s.selected ? ' selected' : '') + '" style="background:' + s.color + '">' + price + '</div>'
-      + '<div class="marker-pointer" style="border-top-color:' + s.color + '"></div>'
-      + '</div>';
-
-    var icon = L.divIcon({ html: html, className: '', iconAnchor: [0, 0] });
-    L.marker([s.lat, s.lng], { icon: icon })
+    var m = L.marker([s.lat, s.lng], { icon: priceIcon(s.label, s.color) })
       .addTo(map)
-      .on('click', function() {
-        window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'markerPress', id: s.id }));
-      });
+      .on('click', function() { post({ type: 'markerPress', id: s.id }); });
+    markerEls[s.id] = m;
+  });
+
+  if (user) {
+    L.marker([user.lat, user.lng], { icon: userIcon(), interactive: false, zIndexOffset: -1000 }).addTo(map);
+  }
+
+  // El WebView nace con altura 0 y luego crece: sin invalidateSize Leaflet
+  // conserva el centro viejo y el mapa queda corrido. Mientras el usuario no
+  // haya movido el mapa, se re-encuadran todos los parqueaderos, dejando libre
+  // la zona de la barra de busqueda (arriba) y del panel de resultados (abajo).
+  var userMoved = false;
+  map.getContainer().addEventListener('touchstart', function() { userMoved = true; });
+
+  function fitAll() {
+    var h = map.getSize().y;
+    if (h < 50) return;
+    var pts = spaces.map(function(s) { return [s.lat, s.lng]; });
+    if (user) {
+      // Con ubicacion: se encuadra al usuario con los parqueaderos mas cercanos
+      // (max. 6, a menos de 3 km). Si no hay ninguno cerca (p. ej. el emulador
+      // reporta California por defecto) se encuadran todos, sin el usuario.
+      var u = L.latLng(user.lat, user.lng);
+      var nearest = pts
+        .map(function(p) { return { p: p, d: u.distanceTo(p) }; })
+        .filter(function(x) { return x.d < 3000; })
+        .sort(function(a, b) { return a.d - b.d; })
+        .slice(0, 6)
+        .map(function(x) { return x.p; });
+      if (nearest.length) pts = nearest.concat([[user.lat, user.lng]]);
+    }
+    if (!pts.length) return;
+    map.fitBounds(L.latLngBounds(pts), {
+      // Arriba: barra + filtros (~17%) + alto del pin, que se dibuja sobre su punto.
+      paddingTopLeft: [24, Math.round(h * 0.17) + 48],
+      paddingBottomRight: [24, Math.round(h * 0.5)],
+      maxZoom: 16,
+    });
+  }
+
+  fitAll();
+  window.addEventListener('resize', function() {
+    map.invalidateSize();
+    if (!userMoved) fitAll();
+  });
+
+  document.addEventListener('message', function(e) {
+    try {
+      var msg = JSON.parse(e.data);
+      if (msg.type === 'selectMarker') {
+        Object.keys(markerEls).forEach(function(id) {
+          var el = markerEls[id].getElement();
+          if (!el) return;
+          var div = el.querySelector('.park-marker');
+          if (div) div.classList.toggle('selected', id === msg.id);
+        });
+      }
+    } catch(err) {}
   });
 
   map.on('moveend', function() {
     var c = map.getCenter();
     var b = map.getBounds();
-    window.ReactNativeWebView.postMessage(JSON.stringify({
+    post({
       type: 'regionChange',
       latitude: c.lat,
       longitude: c.lng,
       latitudeDelta: b.getNorth() - b.getSouth(),
       longitudeDelta: b.getEast() - b.getWest(),
-    }));
+    });
   });
 </script>
 </body>
 </html>`;
 }
 
-export function LeafletMap({ spaces, initialRegion, selectedId, onMarkerPress, style }: LeafletMapProps) {
+export function LeafletMap({
+  spaces,
+  initialRegion,
+  selectedId,
+  onMarkerPress,
+  userLocation,
+  style,
+}: LeafletMapProps) {
   const webViewRef = useRef<WebView>(null);
 
-  const html = buildHtml(spaces, initialRegion, selectedId);
+  // Redondeo (~10 m) para no recargar el WebView por variaciones minimas del GPS.
+  const userLat = userLocation ? Math.round(userLocation.latitude * 1e4) / 1e4 : null;
+  const userLng = userLocation ? Math.round(userLocation.longitude * 1e4) / 1e4 : null;
+
+  // Rebuild HTML only when spaces, region or user location change, never on selectedId change
+  const html = useMemo(
+    () =>
+      buildHtml(
+        spaces,
+        initialRegion,
+        userLat != null && userLng != null ? { latitude: userLat, longitude: userLng } : null,
+      ),
+    [spaces, initialRegion, userLat, userLng],
+  );
+
+  // Push selection update into the live WebView without triggering a reload
+  const selectJs = `document.dispatchEvent(new MessageEvent('message',{data:JSON.stringify({type:'selectMarker',id:${JSON.stringify(selectedId ?? null)}})}));true;`;
+  useEffect(() => {
+    webViewRef.current?.injectJavaScript(selectJs);
+  }, [selectJs]);
 
   return (
     <WebView
@@ -124,6 +172,10 @@ export function LeafletMap({ spaces, initialRegion, selectedId, onMarkerPress, s
       source={{ html }}
       originWhitelist={['*']}
       javaScriptEnabled
+      cacheEnabled
+      androidLayerType="hardware"
+      // Tras una recarga del HTML se vuelve a marcar el seleccionado.
+      onLoadEnd={() => webViewRef.current?.injectJavaScript(selectJs)}
       onMessage={(e) => {
         try {
           const msg = JSON.parse(e.nativeEvent.data);

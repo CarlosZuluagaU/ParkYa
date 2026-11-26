@@ -2,9 +2,10 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 import { AppState, type NativeEventSubscription } from 'react-native';
 
 import { db, isSupabaseConfigured } from '../lib/supabase';
-import { reservationFromRow, spaceFromRow } from '../services/mappers';
+import { messageFromRow, reservationFromRow, spaceFromRow } from '../services/mappers';
 import type { AppUser } from '../types';
 import { useFavoritesStore } from './useFavoritesStore';
+import { useMessagesStore } from './useMessagesStore';
 import { useReservationsStore } from './useReservationsStore';
 import { useSpacesStore } from './useSpacesStore';
 import { useVehiclesStore } from './useVehiclesStore';
@@ -15,7 +16,11 @@ let appState: NativeEventSubscription | null = null;
 /** Carga todo lo que el usuario puede ver. Los fallos de red no tumban la app. */
 export async function refreshAll(user: AppUser): Promise<void> {
   if (!isSupabaseConfigured) return;
-  const jobs = [useSpacesStore.getState().load(), useReservationsStore.getState().load()];
+  const jobs = [
+    useSpacesStore.getState().load(),
+    useReservationsStore.getState().load(),
+    useMessagesStore.getState().load(),
+  ];
   if (user.role === 'driver') {
     jobs.push(useVehiclesStore.getState().load(), useFavoritesStore.getState().load());
   }
@@ -46,6 +51,10 @@ export async function startSync(user: AppUser): Promise<void> {
       }
       useSpacesStore.getState().upsertSpace(spaceFromRow(payload.new));
     })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, (payload) => {
+      if (payload.eventType === 'DELETE') return;
+      useMessagesStore.getState().upsertMessage(messageFromRow(payload.new));
+    })
     .subscribe();
 
   // En segundo plano se pierden eventos de tiempo real: al volver se recarga.
@@ -71,4 +80,5 @@ export function clearUserData(): void {
   useReservationsStore.setState({ reservations: [] });
   useVehiclesStore.setState({ vehicles: [] });
   useFavoritesStore.setState({ spaceIds: [] });
+  useMessagesStore.setState({ messages: [] });
 }

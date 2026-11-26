@@ -6,3 +6,4 @@ export { useVehiclesStore } from './useVehiclesStore';
 export { useLocationStore, type LocationPermission } from './useLocationStore';
 export { useSearchStore, DEFAULT_FILTERS } from './useSearchStore';
 export { useFavoritesStore } from './useFavoritesStore';
+export { useMessagesStore, selectConversation, countUnread } from './useMessagesStore';

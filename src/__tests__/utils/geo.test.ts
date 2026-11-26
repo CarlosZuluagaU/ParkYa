@@ -47,12 +47,12 @@ describe('formatDistance', () => {
 });
 
 describe('regionForCoordinates', () => {
-  it('returns the Medellín default for an empty array', () => {
+  it('returns the Rionegro default for an empty array', () => {
     const r = regionForCoordinates([]);
-    expect(r.latitude).toBeCloseTo(6.2098);
-    expect(r.longitude).toBeCloseTo(-75.5709);
-    expect(r.latitudeDelta).toBe(0.05);
-    expect(r.longitudeDelta).toBe(0.05);
+    expect(r.latitude).toBeCloseTo(6.153);
+    expect(r.longitude).toBeCloseTo(-75.376);
+    expect(r.latitudeDelta).toBe(0.04);
+    expect(r.longitudeDelta).toBe(0.04);
   });
 
   it('centers the region on a single point', () => {

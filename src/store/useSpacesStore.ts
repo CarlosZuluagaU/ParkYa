@@ -139,6 +139,19 @@ export const useSpacesStore = create<SpacesStore>()(
       name: storeKey('spaces'),
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (s) => ({ spaces: s.spaces }),
+      // v2: se agregaron parqueaderos mock. Conserva lo que ya estaba guardado
+      // (cupos, cambios del negocio) y suma los mocks que falten.
+      // v3: los mocks se mudaron de Medellin a Rionegro. Se reemplazan los mocks
+      // guardados por los nuevos y se conservan los espacios creados en la app.
+      version: 3,
+      migrate: (persisted, version) => {
+        const saved = (persisted as { spaces?: Space[] } | undefined)?.spaces ?? [];
+        if (isSupabaseConfigured) return { spaces: saved };
+        const mockIds = new Set(MOCK_SPACES.map((s) => s.id));
+        const kept = version < 3 ? saved.filter((s) => !mockIds.has(s.id)) : saved;
+        const ids = new Set(kept.map((s) => s.id));
+        return { spaces: [...kept, ...MOCK_SPACES.filter((s) => !ids.has(s.id))] };
+      },
     },
   ),
 );
