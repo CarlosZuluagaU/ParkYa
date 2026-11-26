@@ -5,6 +5,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { isSupabaseConfigured, storeKey } from '../lib/supabase';
 import { authService, type RegisterInput } from '../services/authService';
 import type { AppUser, UserRole } from '../types';
+import { unregisterFromPush } from '../lib/notifications';
 import { clearUserData, startSync, stopSync } from './sync';
 
 interface AuthStore {
@@ -78,6 +79,8 @@ export const useAuthStore = create<AuthStore>()(
       },
 
       logout: async () => {
+        // Con la sesion aun abierta: el backend exige estar autenticado.
+        await unregisterFromPush();
         stopSync();
         await authService.logout();
         clearUserData();

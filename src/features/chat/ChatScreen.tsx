@@ -37,6 +37,7 @@ import {
 import { useCurrentOwner } from '../business/useCurrentOwner';
 import type { RootStackParamList } from '../../navigation/types';
 import { useTypingIndicator } from './useTypingIndicator';
+import { setActiveChat } from '../../lib/notifications';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Chat'>;
 type Rt = RouteProp<RootStackParamList, 'Chat'>;
@@ -112,6 +113,13 @@ export function ChatScreen() {
     as === 'driver'
       ? (space?.address ?? '')
       : [reservation?.vehiclePlate, space?.name].filter(Boolean).join(' · ');
+
+  // Con este chat en pantalla no se muestran sus push (ya se ven los mensajes).
+  useEffect(() => {
+    if (!isFocused) return undefined;
+    setActiveChat(reservationId);
+    return () => setActiveChat(null);
+  }, [isFocused, reservationId]);
 
   // Mientras la pantalla esta a la vista, lo que llega queda leido.
   useEffect(() => {

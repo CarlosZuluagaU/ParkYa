@@ -1,5 +1,9 @@
 import 'expo-sqlite/localStorage/install';
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import {
+  createClient,
+  type RealtimeChannel,
+  type SupabaseClient,
+} from '@supabase/supabase-js';
 import { AppState } from 'react-native';
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
@@ -36,6 +40,23 @@ if (client) {
 export function db(): SupabaseClient {
   if (!client) throw new Error('Supabase no esta configurado.');
   return client;
+}
+
+/**
+ * Canal de tiempo real nuevo. `db().channel()` devuelve el canal existente si
+ * aun no termino de cerrarse uno con el mismo nombre (`removeChannel` es
+ * asincrono), y agregarle callbacks ya suscrito lanza un error. Por eso se
+ * espera a que el anterior se cierre antes de crear el nuevo.
+ */
+export async function freshChannel(
+  topic: string,
+  params?: Parameters<SupabaseClient['channel']>[1],
+): Promise<RealtimeChannel> {
+  const existing = db()
+    .getChannels()
+    .find((c) => c.topic === `realtime:${topic}`);
+  if (existing) await db().removeChannel(existing);
+  return db().channel(topic, params);
 }
 
 /** Nombre de la llave de persistencia: separa el cache demo del remoto. */

@@ -1,7 +1,8 @@
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { AppState, type NativeEventSubscription } from 'react-native';
 
-import { db, isSupabaseConfigured } from '../lib/supabase';
+import { registerForPush } from '../lib/notifications';
+import { db, freshChannel, isSupabaseConfigured } from '../lib/supabase';
 import { messageFromRow, reservationFromRow, spaceFromRow } from '../services/mappers';
 import type { AppUser } from '../types';
 import { useFavoritesStore } from './useFavoritesStore';
@@ -33,12 +34,21 @@ export async function refreshAll(user: AppUser): Promise<void> {
  * negocio vea las reservas nuevas. El backend solo envia las filas que el
  * usuario puede leer (RLS).
  */
-export async function startSync(user: AppUser): Promise<void> {
-  if (!isSupabaseConfigured) return;
+export function startSync(user: AppUser): Promise<void> {
+  if (!isSupabaseConfigured) return Promise.resolve();
+  // En fila: restaurar sesion e iniciar sesion pueden llegar casi juntos.
+  const run = syncQueue.then(() => doStartSync(user));
+  syncQueue = run.catch(() => undefined);
+  return run;
+}
+
+let syncQueue: Promise<void> = Promise.resolve();
+
+async function doStartSync(user: AppUser): Promise<void> {
   stopSync();
 
-  channel = db()
-    .channel('parkya-sync')
+  const ch = await freshChannel('parkya-sync');
+  channel = ch
     .on('postgres_changes', { event: '*', schema: 'public', table: 'reservations' }, (payload) => {
       if (payload.eventType === 'DELETE') return;
       useReservationsStore.getState().upsertReservation(reservationFromRow(payload.new));
@@ -61,6 +71,9 @@ export async function startSync(user: AppUser): Promise<void> {
   appState = AppState.addEventListener('change', (state) => {
     if (state === 'active') void refreshAll(user);
   });
+
+  // Para recibir los mensajes del chat con la app cerrada (no bloquea el login).
+  void registerForPush();
 
   await refreshAll(user);
 }

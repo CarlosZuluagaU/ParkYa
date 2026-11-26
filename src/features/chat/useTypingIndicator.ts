@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
-import { db, isSupabaseConfigured } from '../../lib/supabase';
+import { db, freshChannel, isSupabaseConfigured } from '../../lib/supabase';
 import { useMessagesStore } from '../../store';
 
 /** Cada cuanto se avisa como maximo que se esta escribiendo. */
@@ -23,21 +23,29 @@ export function useTypingIndicator(reservationId: string, myId: string) {
 
   useEffect(() => {
     if (!isSupabaseConfigured) return undefined;
-    const ch = db()
-      .channel(`chat-typing-${reservationId}`, { config: { broadcast: { self: false } } })
-      .on('broadcast', { event: 'typing' }, ({ payload }) => {
-        if ((payload as { userId?: string })?.userId === myId) return;
-        setRemoteTyping(true);
-        if (hideTimer.current) clearTimeout(hideTimer.current);
-        hideTimer.current = setTimeout(() => setRemoteTyping(false), SHOW_FOR_MS);
-      })
-      .on('broadcast', { event: 'stop' }, () => setRemoteTyping(false))
-      .subscribe();
-    channel.current = ch;
+    let cancelled = false;
+    let ch: RealtimeChannel | null = null;
+    // Al salir y volver a entrar rapido, el canal anterior puede seguir cerrandose.
+    void freshChannel(`chat-typing-${reservationId}`, {
+      config: { broadcast: { self: false } },
+    }).then((fresh) => {
+      if (cancelled) return;
+      ch = fresh
+        .on('broadcast', { event: 'typing' }, ({ payload }) => {
+          if ((payload as { userId?: string })?.userId === myId) return;
+          setRemoteTyping(true);
+          if (hideTimer.current) clearTimeout(hideTimer.current);
+          hideTimer.current = setTimeout(() => setRemoteTyping(false), SHOW_FOR_MS);
+        })
+        .on('broadcast', { event: 'stop' }, () => setRemoteTyping(false))
+        .subscribe();
+      channel.current = ch;
+    });
     return () => {
+      cancelled = true;
       if (hideTimer.current) clearTimeout(hideTimer.current);
       channel.current = null;
-      void db().removeChannel(ch);
+      if (ch) void db().removeChannel(ch);
     };
   }, [reservationId, myId]);
 
