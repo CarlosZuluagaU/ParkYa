@@ -28,14 +28,16 @@ import { formatTime } from '../../../utils/date';
 import { MOCK_USERS } from '../../../services/mock/users.mock';
 import { useCurrentOwner } from '../useCurrentOwner';
 import { ChatButton } from '../../chat/ChatButton';
-import { canChat, type Reservation } from '../../../types';
+import { canChat, OPEN_RESERVATION_STATUSES, type Reservation } from '../../../types';
 
-type Filter = 'pending' | 'today' | 'confirmed';
+type Filter = 'open' | 'today' | 'history';
 
+// Con backend las reservas nacen confirmadas y pasan a "en curso" al escanear,
+// asi que el filtro por defecto agrupa todo lo que sigue abierto.
 const FILTERS: { value: Filter; label: string }[] = [
-  { value: 'pending', label: 'Pendientes' },
+  { value: 'open', label: 'Abiertas' },
   { value: 'today', label: 'Hoy' },
-  { value: 'confirmed', label: 'Confirmadas' },
+  { value: 'history', label: 'Historial' },
 ];
 
 function driverName(r: Reservation): string {
@@ -46,7 +48,7 @@ export function ReservationsScreen() {
   const theme = useTheme();
   const navigation = useNavigation();
   const owner = useCurrentOwner();
-  const [filter, setFilter] = useState<Filter>('pending');
+  const [filter, setFilter] = useState<Filter>('open');
 
   const all = useReservationsStore(
     useShallow((s) => s.getForOwnerSpaces(owner.spaceIds)),
@@ -59,6 +61,13 @@ export function ReservationsScreen() {
     useShallow((s) => [...new Set(s.messages.map((m) => m.reservationId))]),
   );
   const hasChat = useMemo(() => new Set(chatIds), [chatIds]);
+  const unreadIds = useMessagesStore(
+    useShallow((s) => [
+      ...new Set(
+        s.messages.filter((m) => m.senderId !== owner.id && !m.readAt).map((m) => m.reservationId),
+      ),
+    ]),
+  );
   const confirmReservation = useReservationsStore((s) => s.confirm);
   const rejectReservation = useReservationsStore((s) => s.reject);
   const run = (action: Promise<void>) => {
@@ -66,17 +75,21 @@ export function ReservationsScreen() {
   };
 
   const rows = useMemo(() => {
+    let list: Reservation[];
     switch (filter) {
-      case 'pending':
-        return all.filter((r) => r.status === 'pending');
+      case 'open':
+        list = all.filter((r) => OPEN_RESERVATION_STATUSES.includes(r.status));
+        break;
       case 'today':
-        return all.filter((r) => isToday(new Date(r.startTime)));
-      case 'confirmed':
-        return all.filter((r) => r.status === 'confirmed');
+        list = all.filter((r) => isToday(new Date(r.startTime)));
+        break;
       default:
-        return all;
+        list = all.filter((r) => !OPEN_RESERVATION_STATUSES.includes(r.status));
     }
-  }, [all, filter]);
+    // Las que tienen mensajes sin leer van primero, para encontrar el chat.
+    const unread = new Set(unreadIds);
+    return [...list].sort((a, b) => Number(unread.has(b.id)) - Number(unread.has(a.id)));
+  }, [all, filter, unreadIds]);
 
   const renderCard = (r: Reservation) => {
     const plate = r.vehiclePlate ?? vehicles.find((v) => v.id === r.vehicleId)?.plate ?? '—';
