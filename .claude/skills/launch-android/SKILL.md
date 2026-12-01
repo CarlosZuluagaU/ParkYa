@@ -12,6 +12,10 @@ description: Launch ParkYa on the Android emulator (Pixel7_API35)
 - **Do NOT use the `Pixel_7` AVD** — it runs Android 37.1 where ADB shell commands are broken (exit code 224, "Broken pipe"). Always use `Pixel7_API35`.
 - Multiple Metro servers may be leftover on ports 8081–8086. Use a fresh port (8087+) to avoid interactive port-conflict prompts in non-interactive mode.
 
+## Quick path (preferred)
+
+Run `npm run demo` (= `scripts/start-android.ps1`). It boots the emulator if needed, installs Expo Go if missing, picks a free port from 8081, sets `adb reverse`, opens Metro (normal/watch mode) in its own window with `--localhost`, and opens `exp://127.0.0.1:<port>` in Expo Go. Network-independent (no LAN IP). Use the manual steps below only if it fails.
+
 ## Steps
 
 ### 1. Launch the emulator
