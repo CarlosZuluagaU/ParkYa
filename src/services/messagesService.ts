@@ -26,6 +26,19 @@ export const messagesService = {
     return (data ?? []).map(messageFromRow).reverse();
   },
 
+  /** Mensajes de una sola conversacion (respaldo por si se pierde un evento en vivo). */
+  async listConversation(reservationId: string): Promise<ChatMessage[]> {
+    if (!isSupabaseConfigured) return [];
+    const { data, error } = await db()
+      .from('messages')
+      .select('*')
+      .eq('reservation_id', reservationId)
+      .order('created_at', { ascending: true })
+      .limit(LIST_LIMIT);
+    if (error) throw new Error(error.message);
+    return (data ?? []).map(messageFromRow);
+  },
+
   /** Envia el mensaje con el id creado en el cliente y devuelve la fila guardada. */
   async send(message: Pick<ChatMessage, 'id' | 'reservationId' | 'body'>): Promise<ChatMessage> {
     if (!isSupabaseConfigured) {

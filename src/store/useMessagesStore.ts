@@ -21,6 +21,8 @@ interface MessagesStore {
   demoTyping: Record<string, boolean>;
   /** Trae del backend los mensajes visibles (no-op en demo). */
   load: () => Promise<void>;
+  /** Trae de nuevo una conversacion y aplica lo que falte (no-op en demo). */
+  refreshConversation: (reservationId: string) => Promise<void>;
   /** Aplica un mensaje que llega por tiempo real o del servidor. */
   upsertMessage: (message: ChatMessage) => void;
   send: (reservationId: string, senderId: string, body: string) => Promise<void>;
@@ -124,6 +126,27 @@ export const useMessagesStore = create<MessagesStore>()(
           const local = get().messages.filter((m) => m.pending || m.failed);
           const ids = new Set(fresh.map((m) => m.id));
           set({ messages: [...fresh, ...local.filter((m) => !ids.has(m.id))] });
+        },
+
+        refreshConversation: async (reservationId) => {
+          if (!isSupabaseConfigured) return;
+          const fresh = await messagesService.listConversation(reservationId);
+          const current = new Map(get().messages.map((m) => [m.id, m]));
+          const changed = fresh.filter((m) => {
+            const local = current.get(m.id);
+            return !local || local.pending || local.failed || local.readAt !== m.readAt;
+          });
+          if (changed.length === 0) return;
+          const byId = new Map(changed.map((m) => [m.id, m]));
+          set({
+            messages: [
+              ...get().messages.map((m) => {
+                const f = byId.get(m.id);
+                return f ? { ...m, ...f, pending: false, failed: false } : m;
+              }),
+              ...changed.filter((m) => !current.has(m.id)),
+            ],
+          });
         },
 
         upsertMessage: (message) => {

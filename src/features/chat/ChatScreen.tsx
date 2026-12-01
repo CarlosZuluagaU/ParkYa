@@ -42,6 +42,9 @@ import { setActiveChat } from '../../lib/notifications';
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Chat'>;
 type Rt = RouteProp<RootStackParamList, 'Chat'>;
 
+/** Cada cuanto se revisa la conversacion abierta por si fallo el tiempo real. */
+const CHAT_REFRESH_MS = 4000;
+
 type Row =
   | { kind: 'message'; key: string; message: ChatMessage; mine: boolean }
   | { kind: 'day'; key: string; label: string };
@@ -93,6 +96,7 @@ export function ChatScreen() {
   const send = useMessagesStore((s) => s.send);
   const retry = useMessagesStore((s) => s.retry);
   const markRead = useMessagesStore((s) => s.markRead);
+  const refreshConversation = useMessagesStore((s) => s.refreshConversation);
 
   const myId =
     as === 'driver' ? (reservation?.driverId ?? '') : (space?.ownerId ?? owner.id);
@@ -120,6 +124,20 @@ export function ChatScreen() {
     setActiveChat(reservationId);
     return () => setActiveChat(null);
   }, [isFocused, reservationId]);
+
+  // Respaldo del tiempo real: si se pierde un evento, el mensaje aparece igual
+  // a los pocos segundos mientras el chat esta abierto.
+  useEffect(() => {
+    if (!isFocused) return undefined;
+    const tick = () => {
+      if (AppState.currentState === 'active') {
+        refreshConversation(reservationId).catch(() => undefined);
+      }
+    };
+    tick();
+    const id = setInterval(tick, CHAT_REFRESH_MS);
+    return () => clearInterval(id);
+  }, [isFocused, reservationId, refreshConversation]);
 
   // Mientras la pantalla esta a la vista, lo que llega queda leido.
   useEffect(() => {
