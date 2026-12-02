@@ -30,6 +30,7 @@ module.exports = ({ config }) => {
     },
     plugins: [
       ...(config.plugins ?? []),
+      'expo-status-bar',
       [
         'react-native-maps',
         {

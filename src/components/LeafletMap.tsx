@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { StyleSheet } from 'react-native';
-import WebView from 'react-native-webview';
+import { WebView, type WebViewHandle, type WebViewMessageEvent } from './WebView';
 
 import type { Coordinates, Space } from '../types';
 import { BASE_CSS, BASE_JS, LEAFLET_HEAD, num, priceLabel, statusColor } from './leaflet';
@@ -142,7 +142,7 @@ export function LeafletMap({
   userLocation,
   style,
 }: LeafletMapProps) {
-  const webViewRef = useRef<WebView>(null);
+  const webViewRef = useRef<WebViewHandle>(null);
 
   // Redondeo (~10 m) para no recargar el WebView por variaciones minimas del GPS.
   const userLat = userLocation ? Math.round(userLocation.latitude * 1e4) / 1e4 : null;
@@ -176,7 +176,7 @@ export function LeafletMap({
       androidLayerType="hardware"
       // Tras una recarga del HTML se vuelve a marcar el seleccionado.
       onLoadEnd={() => webViewRef.current?.injectJavaScript(selectJs)}
-      onMessage={(e) => {
+      onMessage={(e: WebViewMessageEvent) => {
         try {
           const msg = JSON.parse(e.nativeEvent.data);
           if (msg.type === 'markerPress' && onMarkerPress) {

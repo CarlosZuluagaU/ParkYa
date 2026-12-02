@@ -310,7 +310,7 @@ export function ChatScreen() {
                   </Text>
                 </View>
               </View>
-            ) : null
+            ) : undefined
           }
         />
 

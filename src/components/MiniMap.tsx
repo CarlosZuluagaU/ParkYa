@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { Pressable, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
-import WebView from 'react-native-webview';
+import { WebView } from './WebView';
 import { Ionicons } from '@expo/vector-icons';
 
 import { useTheme } from '../theme';

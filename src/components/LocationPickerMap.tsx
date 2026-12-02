@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
-import WebView from 'react-native-webview';
+import { WebView, type WebViewHandle, type WebViewMessageEvent } from './WebView';
 
 import { useTheme } from '../theme';
 import type { Coordinates } from '../types';
@@ -72,7 +72,7 @@ function buildHtml(initial: Coordinates): string {
 </script></body></html>`;
 }
 
-function send(ref: React.RefObject<WebView | null>, payload: object) {
+function send(ref: React.RefObject<WebViewHandle | null>, payload: object) {
   const data = JSON.stringify(JSON.stringify(payload));
   ref.current?.injectJavaScript(
     `document.dispatchEvent(new MessageEvent('message',{data:${data}}));true;`,
@@ -95,7 +95,7 @@ export function LocationPickerMap({
   style,
 }: LocationPickerMapProps) {
   const theme = useTheme();
-  const ref = useRef<WebView>(null);
+  const ref = useRef<WebViewHandle>(null);
   const ready = useRef(false);
   // Ultima coordenada que vino del propio mapa: si `value` coincide no se re-centra.
   const lastFromMap = useRef<Coordinates | null>(null);
@@ -144,7 +144,7 @@ export function LocationPickerMap({
         scrollEnabled={false}
         nestedScrollEnabled
         androidLayerType="hardware"
-        onMessage={(e) => {
+        onMessage={(e: WebViewMessageEvent) => {
           try {
             const msg = JSON.parse(e.nativeEvent.data);
             if (msg.type === 'ready') {
