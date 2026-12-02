@@ -60,6 +60,8 @@ export function Input({
       >
         {leftIcon ? <View style={styles.side}>{leftIcon}</View> : null}
         <TextInput
+          selectionColor={theme.colors.primary}
+          cursorColor={theme.colors.primary}
           {...rest}
           onFocus={(e) => {
             setFocused(true);

@@ -93,9 +93,12 @@ export function EditVehicleScreen() {
         <Input
           label="Placa"
           autoCapitalize="characters"
+          autoCorrect={false}
+          autoComplete="off"
+          maxLength={7}
           value={plate}
           onChangeText={(t) => {
-            setPlate(t);
+            setPlate(t.toUpperCase().replace(/[^A-Z0-9-]/g, ''));
             if (error) setError(null);
           }}
           error={error}
@@ -112,9 +115,29 @@ export function EditVehicleScreen() {
           <SegmentedControl options={TYPE_OPTIONS} value={type} onChange={setType} />
         </View>
 
-        <Input label="Marca" value={brand} onChangeText={setBrand} placeholder="Mazda" />
-        <Input label="Modelo" value={model} onChangeText={setModel} placeholder="3" />
-        <Input label="Color" value={color} onChangeText={setColor} placeholder="Gris" />
+        <Input
+          label="Marca"
+          autoCapitalize="words"
+          autoCorrect={false}
+          value={brand}
+          onChangeText={setBrand}
+          placeholder="Mazda"
+        />
+        <Input
+          label="Modelo"
+          autoCapitalize="words"
+          autoCorrect={false}
+          value={model}
+          onChangeText={setModel}
+          placeholder="3"
+        />
+        <Input
+          label="Color"
+          autoCapitalize="sentences"
+          value={color}
+          onChangeText={setColor}
+          placeholder="Gris"
+        />
 
         <View
           style={{

@@ -14,8 +14,9 @@
       }
     },
     "android": {
+      "package": "com.parkya.app",
       "adaptiveIcon": {
-        "backgroundColor": "#0B1F17",
+        "backgroundColor": "#2BA84A",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -33,6 +34,14 @@
           "locationWhenInUsePermission": "ParkYa usa tu ubicacion para mostrarte parqueaderos cercanos y guiarte hasta el que reserves."
         }
       ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "ParkYa usa la camara para leer el codigo de acceso del conductor.",
+          "recordAudioAndroid": false
+        }
+      ],
+      "expo-sqlite",
       "expo-font"
     ]
   }

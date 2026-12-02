@@ -69,5 +69,5 @@ export function SegmentedControl<T extends string>({
 
 const styles = StyleSheet.create({
   track: { flexDirection: 'row' },
-  segment: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 8 },
+  segment: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 8, minHeight: 40 },
 });

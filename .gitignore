@@ -34,6 +34,7 @@ yarn-error.*
 .idea/
 
 # local env files
+.env
 .env*.local
 
 # typescript
@@ -42,3 +43,10 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Llave de servicio de Firebase (FCM V1): se sube a EAS, nunca al repo
+*firebase-adminsdk*.json
+service-account*.json
+
+# jest coverage report
+coverage/

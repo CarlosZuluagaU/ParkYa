@@ -1,7 +1,11 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
 
+import type { UserRole } from '../types';
+
 export type RootStackParamList = {
   Welcome: undefined;
+  DriverLogin: { role?: UserRole } | undefined;
+  Register: { role: UserRole };
   DriverTabs: NavigatorScreenParams<DriverTabParamList> | undefined;
   SpaceDetail: { spaceId: string };
   Reserve: { spaceId: string };
@@ -13,6 +17,9 @@ export type RootStackParamList = {
   BusinessLogin: undefined;
   BusinessTabs: NavigatorScreenParams<BusinessTabParamList> | undefined;
   EditSpace: { spaceId?: string }; // undefined = crear nuevo
+  ScanAccess: undefined;
+  /** Chat de una reserva; `as` indica desde que lado se abre. */
+  Chat: { reservationId: string; as: UserRole };
 };
 
 export type DriverTabParamList = {

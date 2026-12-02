@@ -18,7 +18,7 @@ import { useReservationsStore, useSpacesStore } from '../../../store';
 import { useTheme } from '../../../theme';
 import { formatCOP } from '../../../utils/currency';
 import { formatDateTime } from '../../../utils/date';
-import { MOCK_DRIVER } from '../../../services/mock/users.mock';
+import { useCurrentDriver } from '../useCurrentDriver';
 import type { RootStackParamList } from '../../../navigation/types';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
@@ -31,10 +31,11 @@ type Nav = NativeStackNavigationProp<RootStackParamList>;
 export function ActivityScreen() {
   const navigation = useNavigation<Nav>();
   const theme = useTheme();
+  const driver = useCurrentDriver();
 
-  const active = useReservationsStore((s) => s.getActiveForDriver(MOCK_DRIVER.id));
+  const active = useReservationsStore((s) => s.getActiveForDriver(driver.id));
   const history = useReservationsStore(
-    useShallow((s) => s.getHistoryForDriver(MOCK_DRIVER.id)),
+    useShallow((s) => s.getHistoryForDriver(driver.id)),
   );
   const getSpaceById = useSpacesStore((s) => s.getSpaceById);
 
@@ -53,7 +54,7 @@ export function ActivityScreen() {
           </Text>
           <View style={{ marginTop: theme.spacing.md }}>
             <Button
-              label="Ver sesion activa"
+              label={active.status === 'active' ? 'Ver sesion activa' : 'Ver codigo de acceso'}
               onPress={() =>
                 navigation.navigate('ActiveSession', { reservationId: active.id })
               }

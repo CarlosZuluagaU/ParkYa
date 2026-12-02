@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
@@ -11,6 +11,8 @@ import {
   Divider,
   EmptyState,
   GlassPanel,
+  IconButton,
+  MiniMap,
   ScreenContainer,
   SegmentedControl,
   Text,
@@ -25,12 +27,14 @@ import {
 import { useTheme } from '../../../theme';
 import { screenPaddingX } from '../../../theme/spacing';
 import {
+  ARRIVAL_GRACE_MINUTES,
   VEHICLE_TYPE_ICONS,
   VEHICLE_TYPE_LABELS,
   type PaymentMethod,
 } from '../../../types';
 import { formatCOP } from '../../../utils/currency';
-import { MOCK_DRIVER } from '../../../services/mock/users.mock';
+import { openDirections } from '../../../utils/geo';
+import { useCurrentDriver } from '../useCurrentDriver';
 import type { RootStackParamList } from '../../../navigation/types';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Reserve'>;
@@ -86,21 +90,28 @@ export function ReserveScreen() {
   const { spaceId } = useRoute<Rt>().params;
   const theme = useTheme();
   const toast = useToast();
+  const driver = useCurrentDriver();
 
   const space = useSpacesStore((s) => s.getSpaceById(spaceId));
   const vehicles = useVehiclesStore((s) => s.vehicles);
   const getDefault = useVehiclesStore((s) => s.getDefault);
   const createReservation = useReservationsStore((s) => s.createReservation);
-  const checkIn = useReservationsStore((s) => s.checkIn);
 
   const myVehicles = useMemo(
-    () => vehicles.filter((v) => v.ownerId === MOCK_DRIVER.id),
-    [vehicles],
+    () => vehicles.filter((v) => v.ownerId === driver.id),
+    [vehicles, driver.id],
   );
 
   const [vehicleId, setVehicleId] = useState(
-    () => getDefault(MOCK_DRIVER.id)?.id ?? myVehicles[0]?.id ?? '',
+    () => getDefault(driver.id)?.id ?? myVehicles[0]?.id ?? '',
   );
+  // Si el vehiculo elegido ya no existe (o no habia ninguno y se acaba de agregar
+  // uno desde aqui), se toma el predeterminado o el primero.
+  useEffect(() => {
+    if (myVehicles.some((v) => v.id === vehicleId)) return;
+    setVehicleId(getDefault(driver.id)?.id ?? myVehicles[0]?.id ?? '');
+  }, [myVehicles, vehicleId, getDefault, driver.id]);
+
   const [duration, setDuration] = useState<DurationValue>('2');
   const [payment, setPayment] = useState<PaymentMethod>('card');
   const [busy, setBusy] = useState(false);
@@ -113,25 +124,29 @@ export function ReserveScreen() {
   const total = subtotal + fees;
 
   const confirm = async () => {
-    if (!space || !vehicleId || busy) return;
+    if (!space || busy) return;
+    if (!vehicleId) {
+      toast.show('Agrega un vehiculo en tu perfil antes de reservar', 'error');
+      return;
+    }
     setBusy(true);
     try {
       const start = new Date();
       const end = new Date(start.getTime() + hours * 3_600_000);
       const reservation = await createReservation({
         spaceId,
-        driverId: MOCK_DRIVER.id,
+        driverId: driver.id,
         vehicleId,
         startTime: start.toISOString(),
         endTime: end.toISOString(),
         pricePerHour: space.pricePerHour,
         paymentMethod: payment,
       });
-      await checkIn(reservation.id);
       toast.show('Reserva confirmada', 'success');
-      navigation.navigate('ActiveSession', { reservationId: reservation.id });
-    } catch {
-      toast.show('No se pudo crear la reserva', 'error');
+      navigation.replace('ActiveSession', { reservationId: reservation.id });
+    } catch (e) {
+      // El backend explica el motivo (sin cupos, reserva en curso, etc.).
+      toast.show((e as Error).message || 'No se pudo crear la reserva', 'error');
     } finally {
       setBusy(false);
     }
@@ -150,6 +165,9 @@ export function ReserveScreen() {
     );
   }
 
+  // Los cupos llegan en vivo: puede agotarse mientras se llena el formulario.
+  const soldOut = space.status === 'disabled' || space.availableSlots <= 0;
+
   return (
     <ScreenContainer padded={false} glow="subtle">
       <View style={{ flex: 1 }}>
@@ -157,17 +175,51 @@ export function ReserveScreen() {
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
-          <Text variant="display">Reservar</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, marginBottom: theme.spacing.sm }}>
+            <IconButton accessibilityLabel="Volver" onPress={() => navigation.goBack()}>
+              <Ionicons name="chevron-back" size={22} color={theme.colors.text} />
+            </IconButton>
+            <Text variant="display">Reservar</Text>
+          </View>
           <Text
             variant="body"
             style={{ color: theme.colors.textSecondary, marginTop: theme.spacing.xs }}
           >
             {space.name}
           </Text>
+          <Text
+            variant="caption"
+            style={{
+              color: soldOut ? theme.colors.danger : theme.colors.textTertiary,
+              marginTop: 2,
+            }}
+          >
+            {soldOut
+              ? 'Este espacio se quedo sin cupos'
+              : `${space.availableSlots} de ${space.totalSlots} cupos disponibles · tienes ${ARRIVAL_GRACE_MINUTES} min para llegar`}
+          </Text>
+
+          <MiniMap
+            coordinates={space.coordinates}
+            status={space.status}
+            pricePerHour={space.pricePerHour}
+            height={110}
+            onPress={() => openDirections(space.coordinates)}
+            style={{ marginTop: theme.spacing.md }}
+          />
 
           <Text variant="overline" style={[styles.label, { color: theme.colors.textTertiary }]}>
             Vehiculo
           </Text>
+          {myVehicles.length === 0 ? (
+            <Text
+              variant="caption"
+              onPress={() => navigation.navigate('EditVehicle', {})}
+              style={{ color: theme.colors.primary, fontWeight: '700' }}
+            >
+              Agrega un vehiculo para poder reservar
+            </Text>
+          ) : null}
           {myVehicles.map((v) => {
             const selected = v.id === vehicleId;
             return (
@@ -250,9 +302,9 @@ export function ReserveScreen() {
           </View>
           <View style={{ flex: 1 }}>
             <Button
-              label={busy ? 'Confirmando...' : 'Confirmar y entrar'}
+              label={soldOut ? 'Sin cupos' : busy ? 'Confirmando...' : 'Confirmar reserva'}
               loading={busy}
-              disabled={!vehicleId}
+              disabled={!vehicleId || soldOut}
               onPress={confirm}
             />
           </View>

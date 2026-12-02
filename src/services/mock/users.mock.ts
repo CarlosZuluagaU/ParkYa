@@ -37,7 +37,11 @@ export const MOCK_OWNER_2: OwnerProfile = {
   role: 'owner',
   createdAt: '2026-03-10T08:00:00.000Z',
   businessName: 'Parking La Estacion',
-  spaceIds: ['space-4', 'space-5'],
+  spaceIds: [
+    'space-4', 'space-5', 'space-7', 'space-8', 'space-9', 'space-10', 'space-11',
+    'space-12', 'space-13', 'space-14', 'space-15', 'space-16', 'space-17',
+    'space-18', 'space-19', 'space-20', 'space-21', 'space-22',
+  ],
 };
 
 export const MOCK_USERS: AppUser[] = [

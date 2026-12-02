@@ -11,6 +11,9 @@ import { VehiclesScreen } from '../features/driver/screens/VehiclesScreen';
 import { EditVehicleScreen } from '../features/driver/screens/EditVehicleScreen';
 import { LoginScreen } from '../features/business/screens/LoginScreen';
 import { EditSpaceScreen } from '../features/business/screens/EditSpaceScreen';
+import { AuthScreen } from '../features/_shared/AuthScreen';
+import { ScanAccessScreen } from '../features/business/screens/ScanAccessScreen';
+import { ChatScreen } from '../features/chat/ChatScreen';
 import { DriverTabs } from './DriverTabs';
 import { BusinessTabs } from './BusinessTabs';
 import type { RootStackParamList } from './types';
@@ -22,10 +25,16 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
  * (SpaceDetail, Reserve, ActiveSession, Receipt, EditSpace) viven aqui para
  * empujarse por encima de las barras de tabs.
  */
-export function RootNavigator() {
+export function RootNavigator({
+  initialRouteName = 'Welcome',
+}: {
+  initialRouteName?: keyof RootStackParamList;
+}) {
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator initialRouteName={initialRouteName} screenOptions={{ headerShown: false }}>
       <Stack.Screen name="Welcome" component={WelcomeScreen} />
+      <Stack.Screen name="DriverLogin" component={AuthScreen} />
+      <Stack.Screen name="Register" component={AuthScreen} />
 
       {/* Flujo Conductor */}
       <Stack.Screen name="DriverTabs" component={DriverTabs} />
@@ -41,6 +50,10 @@ export function RootNavigator() {
       <Stack.Screen name="BusinessLogin" component={LoginScreen} />
       <Stack.Screen name="BusinessTabs" component={BusinessTabs} />
       <Stack.Screen name="EditSpace" component={EditSpaceScreen} />
+      <Stack.Screen name="ScanAccess" component={ScanAccessScreen} />
+
+      {/* Compartido */}
+      <Stack.Screen name="Chat" component={ChatScreen} />
     </Stack.Navigator>
   );
 }

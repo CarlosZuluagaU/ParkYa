@@ -1,9 +1,21 @@
 import React from 'react';
 import { View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { Ionicons } from '@expo/vector-icons';
 import { useShallow } from 'zustand/react/shallow';
 
-import { Avatar, Card, Gauge, KpiStatCard, ScreenContainer, Text } from '../../../components';
-import { useReservationsStore, useSpacesStore } from '../../../store';
+import {
+  Avatar,
+  Card,
+  Gauge,
+  IconButton,
+  KpiStatCard,
+  ScreenContainer,
+  Text,
+} from '../../../components';
+import { useAuthStore, useReservationsStore, useSpacesStore } from '../../../store';
+import type { RootStackParamList } from '../../../navigation/types';
 import { useTheme } from '../../../theme';
 import { formatCOP } from '../../../utils/currency';
 import { useCurrentOwner } from '../useCurrentOwner';
@@ -11,6 +23,15 @@ import { useCurrentOwner } from '../useCurrentOwner';
 export function DashboardScreen() {
   const theme = useTheme();
   const owner = useCurrentOwner();
+  const navigation = useNavigation();
+  const logout = useAuthStore((s) => s.logout);
+
+  const onLogout = async () => {
+    await logout();
+    navigation
+      .getParent<NativeStackNavigationProp<RootStackParamList>>()
+      ?.reset({ index: 0, routes: [{ name: 'Welcome' }] });
+  };
 
   const spaces = useSpacesStore(useShallow((s) => s.getSpacesByOwner(owner.id)));
   const reservations = useReservationsStore(
@@ -35,12 +56,15 @@ export function DashboardScreen() {
     <ScreenContainer scroll glow="subtle">
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
         <Avatar uri={owner.avatarUrl} name={owner.fullName} size={48} />
-        <View>
+        <View style={{ flex: 1 }}>
           <Text variant="subtitle">Hola, {firstName}</Text>
           <Text variant="caption" style={{ color: theme.colors.textSecondary }}>
             {owner.businessName}
           </Text>
         </View>
+        <IconButton accessibilityLabel="Cerrar sesion" onPress={() => void onLogout()}>
+          <Ionicons name="log-out-outline" size={20} color={theme.colors.text} />
+        </IconButton>
       </View>
 
       <Card style={{ marginTop: theme.spacing.lg }}>

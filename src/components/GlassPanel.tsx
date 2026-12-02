@@ -24,8 +24,19 @@ export function GlassPanel({
   const theme = useTheme();
   const tint = theme.scheme === 'dark' ? 'dark' : 'light';
 
+  // Los hijos viven en un View interno (para el padding), asi que las props que
+  // ordenan el contenido deben aplicarse ahi y no en la superficie externa.
+  const { alignItems, justifyContent, gap, rowGap, columnGap, ...outer } =
+    StyleSheet.flatten(style) ?? {};
   const content = (
-    <View style={padded ? { padding: theme.spacing.lg } : undefined}>{children}</View>
+    <View
+      style={[
+        padded ? { padding: theme.spacing.lg } : undefined,
+        { alignItems, justifyContent, gap, rowGap, columnGap },
+      ]}
+    >
+      {children}
+    </View>
   );
 
   // Android: BlurView es menos fiable -> fallback a superficie translucida.
@@ -40,7 +51,7 @@ export function GlassPanel({
             borderRadius: theme.radii.lg,
           },
           theme.shadow('md'),
-          style,
+          outer,
         ]}
       >
         {content}
@@ -56,7 +67,7 @@ export function GlassPanel({
         styles.base,
         { borderColor: theme.colors.border, borderRadius: theme.radii.lg },
         theme.shadow('md'),
-        style,
+        outer,
       ]}
     >
       {content}

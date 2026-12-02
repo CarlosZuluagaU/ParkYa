@@ -2,6 +2,7 @@ export * from './space';
 export * from './reservation';
 export * from './vehicle';
 export * from './user';
+export * from './message';
 
 /** Filtros de busqueda de espacios (lado Conductor). */
 export interface SearchFilters {

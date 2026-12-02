@@ -10,6 +10,7 @@ import {
   Card,
   EmptyState,
   IconButton,
+  MiniMap,
   PriceTag,
   ScreenContainer,
   StatusDot,
@@ -20,6 +21,7 @@ import { useTheme } from '../../../theme';
 import { screenPaddingX } from '../../../theme/spacing';
 import { AMENITY_LABELS, SPACE_TYPE_LABELS, type SpaceAmenities } from '../../../types';
 import { formatCOP } from '../../../utils/currency';
+import { openDirections } from '../../../utils/geo';
 import type { RootStackParamList } from '../../../navigation/types';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'SpaceDetail'>;
@@ -150,6 +152,14 @@ export function SpaceDetailScreen() {
                 {space.address}
               </Text>
             </View>
+
+            <MiniMap
+              coordinates={space.coordinates}
+              status={space.status}
+              pricePerHour={space.pricePerHour}
+              onPress={() => openDirections(space.coordinates)}
+              style={{ marginTop: theme.spacing.sm }}
+            />
 
             {space.rating != null ? (
               <View style={styles.iconRow}>

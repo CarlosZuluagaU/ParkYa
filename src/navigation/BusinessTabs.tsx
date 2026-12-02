@@ -7,6 +7,7 @@ import { MySpacesScreen } from '../features/business/screens/MySpacesScreen';
 import { ReservationsScreen } from '../features/business/screens/ReservationsScreen';
 import { EarningsScreen } from '../features/business/screens/EarningsScreen';
 import { useTheme } from '../theme';
+import { useOwnerUnreadTotal } from '../features/chat/useUnread';
 import type { BusinessTabParamList } from './types';
 
 const Tab = createBottomTabNavigator<BusinessTabParamList>();
@@ -22,6 +23,7 @@ const ICONS: Record<keyof BusinessTabParamList, IconName> = {
 
 export function BusinessTabs() {
   const theme = useTheme();
+  const unread = useOwnerUnreadTotal();
 
   return (
     <Tab.Navigator
@@ -44,7 +46,7 @@ export function BusinessTabs() {
       <Tab.Screen
         name="Reservations"
         component={ReservationsScreen}
-        options={{ title: 'Reservas' }}
+        options={{ title: 'Reservas', tabBarBadge: unread > 0 ? unread : undefined }}
       />
       <Tab.Screen name="Earnings" component={EarningsScreen} options={{ title: 'Ingresos' }} />
     </Tab.Navigator>

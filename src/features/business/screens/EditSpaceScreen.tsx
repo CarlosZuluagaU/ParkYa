@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import * as Location from 'expo-location';
 import { View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
@@ -10,6 +11,7 @@ import {
   Card,
   Chip,
   Input,
+  LocationPickerMap,
   ScreenContainer,
   SegmentedControl,
   Switch,
@@ -17,12 +19,15 @@ import {
   useToast,
   type SegmentOption,
 } from '../../../components';
+import { useLocation } from '../../../hooks/useLocation';
+import { DEFAULT_MAP_REGION } from '../../../services/mock/spaces.mock';
 import { useSpacesStore } from '../../../store';
 import { useTheme } from '../../../theme';
 import {
   AMENITY_LABELS,
   EMPTY_AMENITIES,
   SPACE_TYPE_LABELS,
+  type Coordinates,
   type SpaceAmenities,
   type SpaceType,
 } from '../../../types';
@@ -37,6 +42,25 @@ const TYPE_OPTIONS: SegmentOption<SpaceType>[] = (
 ).map((value) => ({ value, label: SPACE_TYPE_LABELS[value] }));
 
 const AMENITY_KEYS = Object.keys(EMPTY_AMENITIES) as Array<keyof SpaceAmenities>;
+
+const DEFAULT_PIN: Coordinates = {
+  latitude: DEFAULT_MAP_REGION.latitude,
+  longitude: DEFAULT_MAP_REGION.longitude,
+};
+
+/** "Cl. 49 #50-25, Rionegro" a partir del geocodificador del sistema (sin API key). */
+async function addressFor(c: Coordinates): Promise<string | null> {
+  try {
+    const [r] = await Location.reverseGeocodeAsync(c);
+    if (!r) return null;
+    if (r.formattedAddress) return r.formattedAddress;
+    const street = [r.street, r.streetNumber].filter(Boolean).join(' ');
+    const parts = [street || r.name, r.district, r.city].filter(Boolean);
+    return parts.length ? parts.join(', ') : null;
+  } catch {
+    return null;
+  }
+}
 
 export function EditSpaceScreen() {
   const navigation = useNavigation<Nav>();
@@ -61,6 +85,49 @@ export function EditSpaceScreen() {
     existing?.amenities ?? { ...EMPTY_AMENITIES },
   );
   const [busy, setBusy] = useState(false);
+  const [slots, setSlots] = useState(existing ? String(existing.totalSlots) : '10');
+
+  // --- Ubicacion del parqueadero ---
+  const { coords: myCoords, permission, loading: locating, request: requestLocation } =
+    useLocation(!isEdit);
+  const [pin, setPin] = useState<Coordinates>(existing?.coordinates ?? DEFAULT_PIN);
+  // Un espacio nuevo arranca siguiendo la ubicacion del usuario hasta que mueva el pin.
+  const [followMe, setFollowMe] = useState(!isEdit);
+  const [mapTouching, setMapTouching] = useState(false);
+  // La direccion solo se autocompleta si el usuario no la escribio a mano.
+  const addressIsAuto = useRef(!existing?.address);
+  const geocodeSeq = useRef(0);
+
+  const autofillAddress = useCallback(async (c: Coordinates) => {
+    if (!addressIsAuto.current) return;
+    const seq = ++geocodeSeq.current;
+    const found = await addressFor(c);
+    if (found && seq === geocodeSeq.current && addressIsAuto.current) setAddress(found);
+  }, []);
+
+  useEffect(() => {
+    if (!followMe || !myCoords) return;
+    setPin(myCoords);
+    void autofillAddress(myCoords);
+  }, [followMe, myCoords, autofillAddress]);
+
+  const onPickOnMap = (c: Coordinates) => {
+    setFollowMe(false);
+    setPin(c);
+    void autofillAddress(c);
+  };
+
+  const useMyLocation = async () => {
+    setFollowMe(true);
+    // Siempre pide una lectura nueva: el usuario pudo haberse movido.
+    const c = await requestLocation();
+    if (c) {
+      setPin(c);
+      void autofillAddress(c);
+    } else {
+      toast.show('No se pudo obtener tu ubicacion. Toca el mapa para ubicar el pin.', 'error');
+    }
+  };
 
   const toggleAmenity = (key: keyof SpaceAmenities) => {
     setAmenities((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -71,10 +138,12 @@ export function EditSpaceScreen() {
     setBusy(true);
     try {
       const pricePerHour = Number(price) || 0;
+      const totalSlots = Math.max(1, Number(slots) || 1);
       if (isEdit && spaceId) {
         await updateSpace(spaceId, {
           name,
           address,
+          coordinates: pin,
           pricePerHour,
           type,
           amenities,
@@ -88,12 +157,12 @@ export function EditSpaceScreen() {
           ownerId: owner.id,
           name: name || 'Espacio sin nombre',
           address: address || 'Direccion pendiente',
-          coordinates: { latitude: 6.2098, longitude: -75.5709 },
+          coordinates: pin,
           type,
           status: 'available',
           pricePerHour,
-          totalSlots: 10,
-          availableSlots: 10,
+          totalSlots,
+          availableSlots: totalSlots,
           amenities,
           photos: [],
           schedule: { open: '07:00', close: '21:00', is24h },
@@ -109,7 +178,7 @@ export function EditSpaceScreen() {
   };
 
   return (
-    <ScreenContainer scroll>
+    <ScreenContainer scroll scrollEnabled={!mapTouching}>
       <Text variant="display" style={{ textTransform: 'uppercase' }}>
         {isEdit ? `Editar espacio${existing ? ' · ' + existing.name : ''}` : 'Nuevo espacio'}
       </Text>
@@ -134,15 +203,65 @@ export function EditSpaceScreen() {
       </View>
 
       <Card style={{ marginTop: theme.spacing.lg, gap: theme.spacing.md }}>
-        <Input label="Nombre" value={name} onChangeText={setName} />
-        <Input label="Direccion" value={address} onChangeText={setAddress} />
+        <Input label="Nombre" autoCapitalize="words" value={name} onChangeText={setName} />
+        <Input
+          label="Direccion"
+          autoCapitalize="words"
+          autoCorrect={false}
+          autoComplete="street-address"
+          textContentType="fullStreetAddress"
+          value={address}
+          onChangeText={(t) => {
+            addressIsAuto.current = t.trim().length === 0;
+            setAddress(t);
+          }}
+        />
         <Input
           label="Precio por hora (COP)"
           keyboardType="number-pad"
+          maxLength={7}
           value={price}
-          onChangeText={setPrice}
+          onChangeText={(t) => setPrice(t.replace(/\D/g, ''))}
         />
+        {!isEdit ? (
+          <Input
+            label="Cupos disponibles"
+            keyboardType="number-pad"
+            maxLength={4}
+            value={slots}
+            onChangeText={(t) => setSlots(t.replace(/\D/g, ''))}
+          />
+        ) : null}
       </Card>
+
+      <Text
+        variant="overline"
+        style={{ color: theme.colors.textTertiary, marginTop: theme.spacing.lg, marginBottom: theme.spacing.sm }}
+      >
+        Ubicacion en el mapa
+      </Text>
+      <LocationPickerMap
+        value={pin}
+        onChange={onPickOnMap}
+        userLocation={permission === 'granted' ? myCoords : null}
+        onInteractionChange={setMapTouching}
+      />
+      <Text variant="caption" style={{ color: theme.colors.textSecondary, marginTop: theme.spacing.sm }}>
+        Toca el mapa o arrastra el pin para ubicar el parqueadero.
+        {'  '}({pin.latitude.toFixed(5)}, {pin.longitude.toFixed(5)})
+      </Text>
+      {permission === 'denied' ? (
+        <Text variant="caption" style={{ color: theme.colors.danger, marginTop: 4 }}>
+          Sin permiso de ubicacion: activalo en Ajustes para usar tu posicion actual.
+        </Text>
+      ) : null}
+      <View style={{ marginTop: theme.spacing.sm }}>
+        <Button
+          label={locating ? 'Buscando tu ubicacion...' : 'Usar mi ubicacion actual'}
+          variant="secondary"
+          onPress={useMyLocation}
+        />
+      </View>
 
       <Text
         variant="overline"

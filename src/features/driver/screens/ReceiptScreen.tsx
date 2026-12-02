@@ -17,8 +17,9 @@ import { useReservationsStore, useSpacesStore } from '../../../store';
 import { useTheme } from '../../../theme';
 import { formatCOP } from '../../../utils/currency';
 import { formatDurationFromMinutes, formatTime } from '../../../utils/date';
-import { PAYMENT_METHOD_LABELS } from '../../../types';
+import { canChat, PAYMENT_METHOD_LABELS } from '../../../types';
 import type { RootStackParamList } from '../../../navigation/types';
+import { ChatButton } from '../../chat/ChatButton';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Receipt'>;
 type Rt = RouteProp<RootStackParamList, 'Receipt'>;
@@ -107,7 +108,16 @@ export function ReceiptScreen() {
         <StarRating value={rating} onChange={setRating} />
       </View>
 
-      <View style={{ marginTop: theme.spacing.xl }}>
+      <View style={{ marginTop: theme.spacing.xl, gap: theme.spacing.md }}>
+        {reservation && canChat(reservation) ? (
+          <ChatButton
+            mode="button"
+            label="¿Olvidaste algo? Escribe al parqueadero"
+            reservationId={reservationId}
+            as="driver"
+            myId={reservation.driverId}
+          />
+        ) : null}
         <Button
           label="Volver al inicio"
           onPress={() => navigation.navigate('DriverTabs')}

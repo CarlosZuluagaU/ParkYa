@@ -6,12 +6,14 @@ import { SearchScreen } from '../features/driver/screens/SearchScreen';
 import { ActivityScreen } from '../features/driver/screens/ActivityScreen';
 import { ProfileScreen } from '../features/driver/screens/ProfileScreen';
 import { useTheme } from '../theme';
+import { useDriverUnreadTotal } from '../features/chat/useUnread';
 import type { DriverTabParamList } from './types';
 
 const Tab = createBottomTabNavigator<DriverTabParamList>();
 
 export function DriverTabs() {
   const theme = useTheme();
+  const unread = useDriverUnreadTotal();
 
   return (
     <Tab.Navigator
@@ -41,6 +43,7 @@ export function DriverTabs() {
         component={ActivityScreen}
         options={{
           title: 'Actividad',
+          tabBarBadge: unread > 0 ? unread : undefined,
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="time-outline" color={color} size={size} />
           ),

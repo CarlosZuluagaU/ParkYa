@@ -13,9 +13,14 @@ export interface Reservation {
   spaceId: string;
   driverId: string;
   vehicleId: string;
+  /** Copias al momento de reservar, para que el negocio las vea (solo backend). */
+  driverName?: string;
+  vehiclePlate?: string;
   status: ReservationStatus;
   startTime: string; // ISO, hora planeada de entrada
   endTime?: string; // ISO, hora planeada de salida
+  /** ISO. Si nadie registra la entrada antes, la reserva se vence y libera el cupo. */
+  expiresAt?: string;
   checkInTime?: string; // ISO, entrada real
   checkOutTime?: string; // ISO, salida real
   durationMinutes?: number;
@@ -35,6 +40,9 @@ export const RESERVATION_STATUS_LABELS: Record<ReservationStatus, string> = {
   cancelled: 'Cancelada',
   expired: 'Expirada',
 };
+
+/** Minutos que tiene el conductor para llegar tras reservar (igual que el backend). */
+export const ARRIVAL_GRACE_MINUTES = 15;
 
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   card: 'Tarjeta',

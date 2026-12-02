@@ -2,6 +2,8 @@ import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 import { isToday } from 'date-fns';
+import { useNavigation } from '@react-navigation/native';
+import { Ionicons } from '@expo/vector-icons';
 
 import {
   Avatar,
@@ -9,67 +11,97 @@ import {
   Card,
   Chip,
   EmptyState,
+  IconButton,
   ScreenContainer,
   StatusDot,
   Text,
+  useToast,
 } from '../../../components';
-import { useReservationsStore, useSpacesStore, useVehiclesStore } from '../../../store';
+import {
+  useMessagesStore,
+  useReservationsStore,
+  useSpacesStore,
+  useVehiclesStore,
+} from '../../../store';
 import { useTheme } from '../../../theme';
 import { formatTime } from '../../../utils/date';
 import { MOCK_USERS } from '../../../services/mock/users.mock';
 import { useCurrentOwner } from '../useCurrentOwner';
-import type { Reservation } from '../../../types';
+import { ChatButton } from '../../chat/ChatButton';
+import { canChat, OPEN_RESERVATION_STATUSES, type Reservation } from '../../../types';
 
-type Filter = 'pending' | 'today' | 'confirmed';
+type Filter = 'open' | 'today' | 'history';
 
+// Con backend las reservas nacen confirmadas y pasan a "en curso" al escanear,
+// asi que el filtro por defecto agrupa todo lo que sigue abierto.
 const FILTERS: { value: Filter; label: string }[] = [
-  { value: 'pending', label: 'Pendientes' },
+  { value: 'open', label: 'Abiertas' },
   { value: 'today', label: 'Hoy' },
-  { value: 'confirmed', label: 'Confirmadas' },
+  { value: 'history', label: 'Historial' },
 ];
 
-function driverName(driverId: string): string {
-  const user = MOCK_USERS.find((u) => u.id === driverId);
-  return user?.fullName ?? 'Conductor';
+function driverName(r: Reservation): string {
+  return r.driverName ?? MOCK_USERS.find((u) => u.id === r.driverId)?.fullName ?? 'Conductor';
 }
 
 export function ReservationsScreen() {
   const theme = useTheme();
+  const navigation = useNavigation();
   const owner = useCurrentOwner();
-  const [filter, setFilter] = useState<Filter>('pending');
+  const [filter, setFilter] = useState<Filter>('open');
 
   const all = useReservationsStore(
     useShallow((s) => s.getForOwnerSpaces(owner.spaceIds)),
   );
   const getSpaceById = useSpacesStore((s) => s.getSpaceById);
   const vehicles = useVehiclesStore((s) => s.vehicles);
+  const toast = useToast();
+  // Reservas cerradas con conversacion: el chat sigue visible para consulta.
+  const chatIds = useMessagesStore(
+    useShallow((s) => [...new Set(s.messages.map((m) => m.reservationId))]),
+  );
+  const hasChat = useMemo(() => new Set(chatIds), [chatIds]);
+  const unreadIds = useMessagesStore(
+    useShallow((s) => [
+      ...new Set(
+        s.messages.filter((m) => m.senderId !== owner.id && !m.readAt).map((m) => m.reservationId),
+      ),
+    ]),
+  );
   const confirmReservation = useReservationsStore((s) => s.confirm);
   const rejectReservation = useReservationsStore((s) => s.reject);
+  const run = (action: Promise<void>) => {
+    action.catch((e: Error) => toast.show(e.message, 'error'));
+  };
 
   const rows = useMemo(() => {
+    let list: Reservation[];
     switch (filter) {
-      case 'pending':
-        return all.filter((r) => r.status === 'pending');
+      case 'open':
+        list = all.filter((r) => OPEN_RESERVATION_STATUSES.includes(r.status));
+        break;
       case 'today':
-        return all.filter((r) => isToday(new Date(r.startTime)));
-      case 'confirmed':
-        return all.filter((r) => r.status === 'confirmed');
+        list = all.filter((r) => isToday(new Date(r.startTime)));
+        break;
       default:
-        return all;
+        list = all.filter((r) => !OPEN_RESERVATION_STATUSES.includes(r.status));
     }
-  }, [all, filter]);
+    // Las que tienen mensajes sin leer van primero, para encontrar el chat.
+    const unread = new Set(unreadIds);
+    return [...list].sort((a, b) => Number(unread.has(b.id)) - Number(unread.has(a.id)));
+  }, [all, filter, unreadIds]);
 
   const renderCard = (r: Reservation) => {
-    const plate = vehicles.find((v) => v.id === r.vehicleId)?.plate ?? '—';
+    const plate = r.vehiclePlate ?? vehicles.find((v) => v.id === r.vehicleId)?.plate ?? '—';
     const isPending = r.status === 'pending';
 
     return (
       <Card key={r.id} style={{ marginBottom: theme.spacing.md }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
-          <Avatar name={driverName(r.driverId)} size={40} />
+          <Avatar name={driverName(r)} size={40} />
           <View style={{ flex: 1 }}>
             <Text variant="bodyStrong" numberOfLines={1}>
-              {driverName(r.driverId)}
+              {driverName(r)}
             </Text>
             <Text variant="caption" style={{ color: theme.colors.textSecondary, marginTop: 2 }}>
               {getSpaceById(r.spaceId)?.name ?? r.spaceId} · {plate}
@@ -79,7 +111,12 @@ export function ReservationsScreen() {
               {r.endTime ? ` – ${formatTime(r.endTime)}` : ''}
             </Text>
           </View>
-          {!isPending ? <StatusDot status={r.status} /> : null}
+          <View style={{ alignItems: 'flex-end', gap: theme.spacing.sm }}>
+            {!isPending ? <StatusDot status={r.status} /> : null}
+            {canChat(r) || hasChat.has(r.id) ? (
+              <ChatButton reservationId={r.id} as="owner" myId={owner.id} />
+            ) : null}
+          </View>
         </View>
 
         {isPending ? (
@@ -88,11 +125,11 @@ export function ReservationsScreen() {
               <Button
                 label="Rechazar"
                 variant="danger"
-                onPress={() => rejectReservation(r.id)}
+                onPress={() => run(rejectReservation(r.id))}
               />
             </View>
             <View style={{ flex: 1 }}>
-              <Button label="Aceptar" onPress={() => confirmReservation(r.id)} />
+              <Button label="Aceptar" onPress={() => run(confirmReservation(r.id))} />
             </View>
           </View>
         ) : null}
@@ -102,7 +139,16 @@ export function ReservationsScreen() {
 
   return (
     <ScreenContainer scroll>
-      <Text variant="display">Reservas</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Text variant="display">Reservas</Text>
+        <IconButton
+          variant="primary"
+          accessibilityLabel="Escanear codigo de acceso"
+          onPress={() => navigation.navigate('ScanAccess')}
+        >
+          <Ionicons name="qr-code-outline" size={20} color={theme.colors.onPrimary} />
+        </IconButton>
+      </View>
 
       <View
         style={{
